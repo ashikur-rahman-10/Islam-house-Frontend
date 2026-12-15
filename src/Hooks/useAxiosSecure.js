@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import axios from 'axios';
+import { createApi } from '../api/failoverApi';
 import { auth } from '../firebase/firebase.config';
 import { clearEmployeeSession, getEmployeeSession } from '../utils/employeeSession';
 
 // One axios instance. Employees send their own token; customers (and old staff accounts) send a fresh Firebase ID token.
-const instance = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+const instance = createApi();
 instance.interceptors.request.use(async (config) => {
   const emp = getEmployeeSession();
   if (emp) { config.headers.Authorization = `Bearer ${emp.token}`; return config; }
@@ -23,7 +23,9 @@ instance.interceptors.response.use((r) => r, (error) => {
   return Promise.reject(error);
 });
 
-export const publicApi = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+export const publicApi = createApi();
+// for the sign-in code, which sends its own Authorization header
+export const authApi = createApi();
 
 export default function useAxiosSecure() {
   return useMemo(() => instance, []);

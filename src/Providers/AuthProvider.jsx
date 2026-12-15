@@ -3,12 +3,11 @@ import {
   createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from 'firebase/auth';
-import axios from 'axios';
+import { authApi } from '../Hooks/useAxiosSecure';
 import { auth, googleProvider } from '../firebase/firebase.config';
 import { clearEmployeeSession, getEmployeeSession, setEmployeeSession } from '../utils/employeeSession';
 
 export const AuthContext = createContext(null);
-const API = import.meta.env.VITE_API_URL;
 
 // Two separate ways to be signed in:
 //   customers      -> Firebase (Google / email), as before
@@ -35,7 +34,7 @@ export default function AuthProvider({ children }) {
     let cancelled = false;
     (async () => {
       try {
-        const { data } = await axios.get(`${API}/employee-auth/me`, { headers: { Authorization: `Bearer ${empSession.token}` } });
+        const { data } = await authApi.get('/employee-auth/me', { headers: { Authorization: `Bearer ${empSession.token}` } });
         if (cancelled) return;
         setProfile({ user: data.user, permissions: data.permissions });
         setMustChange(!!data.user.mustChangePassword);
@@ -66,8 +65,8 @@ export default function AuthProvider({ children }) {
       const token = await u.getIdToken();
       const headers = { Authorization: `Bearer ${token}` };
       // creates a customer account on first login, or links a pre-created staff account
-      await axios.post(`${API}/auth/register`, {}, { headers });
-      const { data } = await axios.get(`${API}/auth/me`, { headers });
+      await authApi.post('/auth/register', {}, { headers });
+      const { data } = await authApi.get('/auth/me', { headers });
       setProfile(data);
     } catch (e) {
       setProfile(null);
@@ -118,7 +117,7 @@ export default function AuthProvider({ children }) {
 
   // throws the server's message on failure (wrong details, locked, deactivated) so the form can show it
   const employeeLogin = useCallback(async (username, password) => {
-    const { data } = await axios.post(`${API}/employee-auth/login`, { username, password });
+    const { data } = await authApi.post('/employee-auth/login', { username, password });
     await signOut(auth).catch(() => {});
     setEmployeeSession({ token: data.token, expiresAt: data.expiresAt });
     setFbUser(null);
@@ -132,7 +131,7 @@ export default function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     const emp = getEmployeeSession();
     if (emp) {
-      try { await axios.post(`${API}/employee-auth/logout`, {}, { headers: { Authorization: `Bearer ${emp.token}` } }); } catch { /* the token is dropped here either way */ }
+      try { await authApi.post('/employee-auth/logout', {}, { headers: { Authorization: `Bearer ${emp.token}` } }); } catch { /* the token is dropped here either way */ }
       clearEmployeeSession(); setEmpSession(null); setProfile(null); setMustChange(false);
       return undefined;
     }
