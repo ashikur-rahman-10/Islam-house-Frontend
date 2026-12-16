@@ -1,65 +1,90 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import usePermissions from '../Hooks/usePermissions';
-import useAuth from '../Hooks/useAuth';
-import BrandLogo from '../Components/BrandLogo';
-import useSite from '../Hooks/useSite';
-import useFeatures from '../Hooks/useFeatures';
-import ThemeToggle from '../Components/ThemeToggle';
+import React from "react";
+import { Link, NavLink, Outlet } from "react-router-dom";
+import {
+    FaBook, FaBoxes, FaBullhorn, FaCashRegister, FaChartLine, FaClipboardList, FaCog, FaCreditCard, FaDatabase, FaFileInvoiceDollar,
+    FaHandHoldingUsd, FaHistory, FaHome, FaListAlt, FaMoneyBillWave, FaReceipt, FaShoppingBasket, FaSignOutAlt, FaStore, FaToggleOn,
+    FaTruckLoading, FaUndoAlt, FaUser, FaUsers, FaUserTie, FaWallet,
+} from "react-icons/fa";
+import usePermissions from "../Hooks/usePermissions";
+import useAuth from "../Hooks/useAuth";
+import BrandLogo from "../Components/BrandLogo";
+import useSite from "../Hooks/useSite";
+import useFeatures from "../Hooks/useFeatures";
+import ThemeToggle from "../Components/ThemeToggle";
+import LangToggle from "../Components/LangToggle";
 
+// [path, label, permissions, feature flag, icon, icon colour]
 const MENU = [
-  ['/admin', 'Dashboard', ['reports.financial', 'reports.sales']],
-  ['/admin/books', 'Books & catalog', ['books.view']],
-  ['/admin/inventory', 'Inventory', ['stock.view']],
-  ['/admin/purchases', 'Purchases & suppliers', ['purchases.manage']],
-  ['/admin/production', 'Book production', ['purchases.manage']],
-  ['/admin/orders', 'Online orders', ['orders.manage']],
-  ['/admin/quotations', 'Quotations', ['quotations.create', 'quotations.viewAll', 'quotations.approve', 'quotations.convert'], 'quotations'],
-  ['/admin/invoices', 'Invoices', ['sales.viewAll', 'sales.viewOwn', 'payments.view']],
-  ['/admin/dues', 'Customer dues', ['payments.collect', 'payments.collectOwn', 'payments.view']],
-  ['/admin/payments', 'Payments', ['payments.view', 'payments.collect']],
-  ['/admin/expenses', 'Expenses', ['expenses.view', 'expenses.manage']],
-  ['/admin/accounts', 'Accounts', ['payments.view', 'expenses.view']],
-  ['/admin/statement', 'Income & expense', ['profit.view']],
-  ['/admin/reports', 'Reports', ['reports.sales', 'reports.ownSales', 'reports.financial', 'reports.inventory', 'profit.view']],
-  ['/admin/employees', 'Employees', ['employees.manage']],
-  ['/admin/move-data', 'Move old data', ['settings.manage']],
-  ['/admin/settings', 'Settings', ['settings.view']],
-  ['/admin/catalog', 'Names & categories', ['books.manage']],
-  ['/admin/customers', 'Customers', ['customers.edit', 'pos.sell', 'payments.view']],
-  ['/admin/banners', 'Banners', ['banners.manage'], 'banners'],
-  ['/admin/features', 'Features', ['features.manage']],
-  ['/admin/audit', 'Audit logs', ['audit.view', 'audit.viewLimited']],
+    ["/admin", "Dashboard", ["reports.financial", "reports.sales"], null, FaHome, "text-emerald-600"],
+    ["/pos", "POS", ["pos.sell"], null, FaCashRegister, "text-green-600"],
+    ["/admin/invoices", "Selling Invoice", ["sales.viewAll", "sales.viewOwn", "payments.view"], null, FaFileInvoiceDollar, "text-blue-600"],
+    ["/admin/dues", "Customer dues", ["payments.collect", "payments.collectOwn", "payments.view"], null, FaHandHoldingUsd, "text-red-500"],
+    ["/admin/returns", "Returns", ["payments.collect"], null, FaUndoAlt, "text-orange-500"],
+    ["/admin/payments", "Payments", ["payments.view", "payments.collect"], null, FaCreditCard, "text-green-600"],
+    ["/admin/expenses", "Expenses", ["expenses.view", "expenses.manage"], null, FaReceipt, "text-amber-600"],
+    ["/admin/accounts", "Accounts", ["payments.view", "expenses.view"], null, FaWallet, "text-indigo-600"],
+    ["/admin/statement", "Income & expense", ["profit.view"], null, FaMoneyBillWave, "text-lime-600"],
+    ["/admin/quotations", "Quotations", ["quotations.create", "quotations.viewAll", "quotations.approve", "quotations.convert"], "quotations", FaClipboardList, "text-teal-600"],
+    ["/admin/orders", "Online orders", ["orders.manage"], null, FaShoppingBasket, "text-pink-500"],
+    ["/admin/customers", "Customers", ["customers.edit", "pos.sell", "payments.view"], null, FaUsers, "text-sky-500"],
+    ["/admin/books", "Books & catalog", ["books.view"], null, FaBook, "text-sky-600"],
+    ["/admin/stock", "Stock", ["stock.view"], null, FaBoxes, "text-orange-500"],
+    ["/admin/purchases", "Purchases & suppliers", ["purchases.manage"], null, FaTruckLoading, "text-violet-600"],
+    ["/admin/reports", "Reports", ["reports.sales", "reports.ownSales", "reports.financial", "reports.inventory", "profit.view"], null, FaChartLine, "text-cyan-600"],
+    ["/admin/employees", "Employees", ["employees.manage"], null, FaUserTie, "text-fuchsia-600"],
+    ["/admin/move-data", "Move old data", ["settings.manage"], null, FaDatabase, "text-slate-500"],
+    ["/admin/settings", "Settings", ["settings.view"], null, FaCog, "text-gray-500"],
+    ["/admin/catalog", "Names & categories", ["books.manage"], null, FaListAlt, "text-rose-500"],
+    ["/admin/banners", "Banners", ["banners.manage"], "banners", FaBullhorn, "text-orange-600"],
+    ["/admin/features", "Features", ["features.manage"], null, FaToggleOn, "text-purple-600"],
+    ["/admin/audit", "Audit logs", ["audit.view", "audit.viewLimited"], null, FaHistory, "text-stone-500"],
 ];
 
-export default function AdminLayout() {
-  const { can } = usePermissions();
-  const { user, logout } = useAuth();
-  const { L } = useSite();
-  const { enabled } = useFeatures();
-  const items = MENU.filter(([, , perms, feature]) => can(...perms) && (!feature || enabled(feature)));
-  return (
-    <div className="drawer lg:drawer-open bg-base-200 min-h-screen">
-      <input id="admin-drawer" type="checkbox" className="drawer-toggle" />
-      <div className="drawer-content">
-        <div className="navbar bg-base-100 shadow-sm lg:hidden">
-          <label htmlFor="admin-drawer" className="btn btn-ghost">☰ Menu</label>
-          <div className="ml-auto"><ThemeToggle compact /></div>
+const AdminLayout = () => {
+    const { can } = usePermissions();
+    const { user, logout } = useAuth();
+    const { L } = useSite();
+    const { enabled } = useFeatures();
+    const items = MENU.filter(([, , perms, feature]) => can(...perms) && (!feature || enabled(feature)));
+    return (
+        <div className="admin-area drawer lg:drawer-open bg-base-200 min-h-screen">
+            <input id="admin-drawer" type="checkbox" className="drawer-toggle" />
+            <div className="drawer-content">
+                <div className="navbar bg-primary text-primary-content shadow-md lg:hidden">
+                    <label htmlFor="admin-drawer" className="btn btn-ghost text-lg">☰ Menu</label>
+                    <div className="ml-auto flex items-center gap-2"><LangToggle compact /><ThemeToggle compact iconOnly /></div>
+                </div>
+                <Outlet />
+            </div>
+            <div className="drawer-side z-30">
+                <label htmlFor="admin-drawer" className="drawer-overlay" />
+                <ul className="admin-menu menu bg-base-100 w-72 min-h-full p-3 gap-1 border-r border-base-300">
+                    <li className="px-2 pb-1"><Link to="/" className="p-0 hover:bg-transparent"><BrandLogo className="h-14 w-auto" /></Link></li>
+                    <li className="menu-title">
+                        <span className="badge badge-primary badge-lg capitalize font-bold">{user?.role?.replace("_", " ")}</span>
+                    </li>
+                    <li className="px-2 py-1 hover:bg-transparent">
+                        <div className="flex flex-row items-center justify-between gap-2 p-0 hover:bg-transparent">
+                            <LangToggle compact />
+                            <ThemeToggle iconOnly />
+                        </div>
+                    </li>
+                    {items.map(([to, label, , , Icon, color]) => (
+                        <li key={to}>
+                            <NavLink to={to} end={to === "/admin" || to === "/pos"} className="gap-3">
+                                <Icon className={`text-xl shrink-0 ${color}`} />
+                                <span>{to === "/admin/books" ? `${L.items} & catalog` : label}</span>
+                            </NavLink>
+                        </li>
+                    ))}
+                    <li className="menu-title mt-2">Quick links</li>
+                    <li><Link to="/" className="gap-3"><FaStore className="text-xl text-emerald-600" />Storefront</Link></li>
+                    <li><Link to="/employee/profile" className="gap-3"><FaUser className="text-xl text-sky-600" />My profile</Link></li>
+                    <li><button onClick={logout} className="gap-3 text-error"><FaSignOutAlt className="text-xl" />Logout</button></li>
+                </ul>
+            </div>
         </div>
-        <Outlet />
-      </div>
-      <div className="drawer-side z-30">
-        <label htmlFor="admin-drawer" className="drawer-overlay" />
-        <ul className="menu bg-base-100 w-64 min-h-full p-3 gap-1">
-          <li className="px-2 pb-1"><Link to="/" className="p-0 hover:bg-transparent"><BrandLogo className="h-14 w-auto" /></Link></li>
-          <li className="menu-title">{user?.role?.replace('_', ' ')}</li>
-          <li className="px-2 py-1"><ThemeToggle className="w-full" /></li>
-          {items.map(([to, label]) => <li key={to}><NavLink to={to} end={to === '/admin'}>{to === '/admin/books' ? `${L.items} & catalog` : label}</NavLink></li>)}
-          {can('pos.sell') && <li><Link to="/pos" className="text-primary">Open POS →</Link></li>}
-          <li><Link to="/">Storefront</Link></li>
-          <li><Link to="/employee/profile">My profile</Link></li>
-          <li><button onClick={logout}>Logout</button></li>
-        </ul>
-      </div>
-    </div>
-  );
-}
+    );
+};
+
+export default AdminLayout;

@@ -6,6 +6,7 @@ import usePermissions from "../../Hooks/usePermissions";
 import { Badge, DataTable, ErrorBox, Field, Page, Pager, Stat, act, askReason, confirm, useDocTitle } from "../../Components/Ui";
 import { SkeletonTable } from "../../Components/Skeleton";
 import LoadingButton from "../../Components/LoadingButton";
+import DateFilter, { dateLabel, dateParams, todayFilter } from "../../Components/DateFilter";
 import { date, money, requestId, today } from "../../utils/format";
 
 const CATS = ["rent", "salary", "utilities", "transport", "printing", "marketing", "packaging", "maintenance", "other"];
@@ -17,11 +18,12 @@ const Expenses = () => {
     const { can } = usePermissions();
     const [page, setPage] = useState(1);
     const [kindFilter, setKindFilter] = useState("");
+    const [range, setRange] = useState(todayFilter()); // starts on today's expenses
     const rid = useRef(requestId());
 
     const { data, isLoading, error, refetch } = useQuery({
-        queryKey: ["expenses", page, kindFilter],
-        queryFn: () => api.get("/expenses", { params: { page, ...(kindFilter && { kind: kindFilter }) } }).then((r) => r.data),
+        queryKey: ["expenses", page, kindFilter, range.from, range.to],
+        queryFn: () => api.get("/expenses", { params: { page, ...(kindFilter && { kind: kindFilter }), ...dateParams(range) } }).then((r) => r.data),
     });
 
     const {
@@ -124,13 +126,16 @@ const Expenses = () => {
                 </form>
             )}
 
+            <DateFilter value={range} onChange={(v) => { setRange(v); setPage(1); }} />
+
             {isLoading ? (
                 <SkeletonTable />
             ) : error ? (
                 <ErrorBox error={error} retry={refetch} />
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-3 max-w-lg">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-w-3xl">
+                        <Stat label={dateLabel(range)} value={`${data.total}`} hint="Records" />
                         <Stat label="Business expenses (posted)" value={money(data.postedTotal)} />
                         <Stat label="Owner withdrawals (posted)" value={money(data.ownerWithdrawalsTotal)} />
                     </div>

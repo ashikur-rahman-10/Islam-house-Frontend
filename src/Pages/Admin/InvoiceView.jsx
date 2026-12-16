@@ -89,7 +89,7 @@ export default function InvoiceView() {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="no-print flex flex-wrap items-center gap-2"><Link to="/admin/invoices" className="btn btn-sm">← Invoices</Link>
+      <div className="no-print flex flex-wrap items-center gap-2"><Link to="/admin/invoices" className="btn btn-sm">← Selling Invoice</Link>
         <Badge status={inv.paymentStatus} /> <span>Due {money(inv.dueAmount)}</span></div>
 
       {inv.dueAmount > 0 && can('payments.collect', 'payments.collectOwn') && (

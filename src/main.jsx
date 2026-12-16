@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import AuthProvider from './Providers/AuthProvider';
+import LangProvider from './Providers/LangProvider';
 import CartProvider from './features/cart/CartProvider';
 import App from './App';
 import SavingBar from './Components/SavingBar';
@@ -29,12 +30,14 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <ScrollManager />
         <AuthProvider>
+          <LangProvider>
           <CartProvider>
             <ThemeApplier />
             <SavingBar />
             <App />
             <Toaster position="top-right" />
           </CartProvider>
+          </LangProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

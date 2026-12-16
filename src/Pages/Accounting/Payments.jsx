@@ -5,18 +5,21 @@ import usePermissions from '../../Hooks/usePermissions';
 import { payments, reversePayment, verifyPayment } from '../../api/paymentsApi';
 import { Badge, DataTable, ErrorBox, Page, Pager, Spinner, act, askReason, confirm, useDocTitle } from '../../Components/Ui';
 import { dateTime, money } from '../../utils/format';
+import DateFilter, { dateParams, todayFilter } from '../../Components/DateFilter';
 
 export default function Payments() {
   useDocTitle('Payments');
   const api = useAxiosSecure(); const qc = useQueryClient(); const { can } = usePermissions();
-  const [status, setStatus] = useState('pending'); const [page, setPage] = useState(1);
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['payments', status, page], queryFn: () => payments(api, { page, ...(status && { status }) }) });
+  const [status, setStatus] = useState(''); const [page, setPage] = useState(1);
+  const [range, setRange] = useState(todayFilter()); // starts on today's payments
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['payments', status, page, range.from, range.to], queryFn: () => payments(api, { page, ...(status && { status }), ...dateParams(range) }) });
   const reload = () => { qc.invalidateQueries({ queryKey: ['payments'] }); qc.invalidateQueries({ queryKey: ['invoice'] }); };
   const verify = async (p, s) => { if (await confirm(`${s === 'verified' ? 'Verify' : 'Reject'} ${p.paymentNumber}?`, `${money(p.amount)} via ${p.method}, ref ${p.transactionReference || '-'}`) && await act(() => verifyPayment(api, p._id, { status: s }), `Payment ${s}`)) reload(); };
   const reverse = async (p) => { const reason = await askReason(`Reverse ${p.paymentNumber}?`); if (reason && await act(() => reversePayment(api, p._id, reason), 'Payment reversed')) reload(); };
   return (
-    <Page title="Payments" actions={<select className="select select-bordered select-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="pending">Pending verification</option><option value="verified">Verified</option><option value="rejected">Rejected</option><option value="">All</option></select>}>
+    <Page title="Payments" actions={<select className="select select-bordered select-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All</option><option value="pending">Pending verification</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select>}>
       <p className="text-sm opacity-70">Bank/mobile payments entered by sales staff stay pending and do not count until verified. Verified payments are never edited — use Reverse to correct a mistake.</p>
+      <DateFilter value={range} onChange={(v) => { setRange(v); setPage(1); }} />
       {isLoading ? <Spinner /> : error ? <ErrorBox error={error} retry={refetch} /> : (<>
         <DataTable rows={data.items} columns={[
           { key: 'paymentNumber', label: 'No.' }, { key: 'receivedAt', label: 'Date', render: (p) => dateTime(p.receivedAt) }, { key: 'invoiceNumber', label: 'Invoice' }, { key: 'paymentType', label: 'Type' },

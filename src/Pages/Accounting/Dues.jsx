@@ -6,6 +6,7 @@ import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import { Badge, DataTable, ErrorBox, Page, Pager, Stat, useDocTitle } from "../../Components/Ui";
 import { SkeletonTable } from "../../Components/Skeleton";
 import { date, money } from "../../utils/format";
+import DateFilter, { dateParams, todayFilter } from "../../Components/DateFilter";
 
 const daysSince = (d) => Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 86400000));
 
@@ -56,6 +57,7 @@ const Dues = () => {
     const [q, setQ] = useState("");
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState(null);
+    const [range, setRange] = useState(todayFilter()); // starts on dues of today's invoices
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -67,8 +69,8 @@ const Dues = () => {
 
     // the list loads by itself: everyone who owes money, biggest due first. Searching is optional.
     const { data, isLoading, error, refetch } = useQuery({
-        queryKey: ["customers-with-due", q, page],
-        queryFn: () => api.get("/customers/with-due", { params: { q, page, limit: 20 } }).then((r) => r.data),
+        queryKey: ["customers-with-due", q, page, range.from, range.to],
+        queryFn: () => api.get("/customers/with-due", { params: { q, page, limit: 20, ...dateParams(range) } }).then((r) => r.data),
         enabled: !selected,
         placeholderData: (previous) => previous,
     });
@@ -94,6 +96,7 @@ const Dues = () => {
                 />
             }
         >
+            <DateFilter value={range} onChange={(v) => { setRange(v); setPage(1); }} />
             {isLoading ? (
                 <SkeletonTable />
             ) : error ? (

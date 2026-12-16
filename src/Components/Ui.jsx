@@ -5,6 +5,7 @@ import { errMsg } from "../utils/format";
 import { SkeletonTable } from "./Skeleton";
 import { beginSaving, endSaving } from "./SavingBar";
 import useSite from "../Hooks/useSite";
+import { tr } from "../Providers/LangProvider";
 
 // Page-level loading: skeleton placeholders instead of a blocking full-screen loader
 export const Spinner = () => <SkeletonTable />;
@@ -165,10 +166,10 @@ export const act = async (fn, success = "Done") => {
     beginSaving();
     try {
         const result = await fn();
-        toast.success(success);
+        toast.success(tr(success));
         return result;
     } catch (e) {
-        toast.error(errMsg(e));
+        toast.error(tr(errMsg(e)));
         return null;
     } finally {
         endSaving();

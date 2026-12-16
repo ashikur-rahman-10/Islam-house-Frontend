@@ -132,3 +132,75 @@ img, svg, video { max-width: 100%; }
 .ihp-bar { position: relative; height: 4px; width: 180px; border-radius: 9999px; overflow: hidden; background: color-mix(in oklch, var(--color-primary) 18%, transparent); }
 .ihp-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 9999px; background: var(--color-primary); animation: ihp-slide 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ihp-logo-pulse, .ihp-bar::after { animation: none !important; } }
+
+/* ---------- admin panel: bigger, bolder, more colourful ---------- */
+.admin-area { font-weight: 500; }           /* 17px, medium weight */
+.admin-area h1 { font-weight: 800; color: var(--color-primary); }
+.admin-area h2, .admin-area h3 { font-weight: 700; }
+.admin-area .label-text, .admin-area label > span.text-sm { font-weight: 600; color: var(--color-base-content); }
+/* pale text was hard to read: keep it softer than normal text but clearly visible */
+.admin-area .opacity-50 { opacity: .75; }
+.admin-area .opacity-60 { opacity: .82; }
+.admin-area .opacity-70 { opacity: .88; }
+.admin-area .opacity-80 { opacity: .94; }
+.admin-area .btn { font-weight: 700; }
+.admin-area .input, .admin-area .select, .admin-area .textarea { font-weight: 500; border-color: color-mix(in oklch, var(--color-primary) 35%, var(--color-base-300)); }
+.admin-area .input:focus, .admin-area .select:focus, .admin-area .textarea:focus { border-color: var(--color-primary); }
+.admin-area .badge { font-weight: 700; }
+
+
+/* tables: coloured header, clear text, zebra rows */
+.admin-area .table { }
+.admin-area .table thead tr { background: linear-gradient(90deg, var(--color-primary), color-mix(in oklch, var(--color-primary) 60%, var(--color-info))); }
+.admin-area .table thead th { color: var(--color-primary-content); font-weight: 700; letter-spacing: .01em; }
+.admin-area .table tbody tr:nth-child(even) { background: color-mix(in oklch, var(--color-primary) 6%, transparent); }
+.admin-area .table tbody tr:hover { background: color-mix(in oklch, var(--color-accent) 22%, transparent); }
+.admin-area .table td { font-weight: 500; }
+
+/* stat cards: a different colour on each */
+.admin-area .stat { border-top: 4px solid var(--color-primary); }
+.admin-area .stat-title { font-weight: 600; opacity: .9; }
+.admin-area .stat-value { font-weight: 800; }
+.admin-area .grid > :nth-child(4n+1) .stat, .admin-area .grid > .stat:nth-child(4n+1) { border-top-color: var(--color-primary); background: color-mix(in oklch, var(--color-primary) 9%, var(--color-base-100)); }
+.admin-area .grid > :nth-child(4n+2) .stat, .admin-area .grid > .stat:nth-child(4n+2) { border-top-color: var(--color-info); background: color-mix(in oklch, var(--color-info) 10%, var(--color-base-100)); }
+.admin-area .grid > :nth-child(4n+3) .stat, .admin-area .grid > .stat:nth-child(4n+3) { border-top-color: var(--color-warning); background: color-mix(in oklch, var(--color-warning) 14%, var(--color-base-100)); }
+.admin-area .grid > :nth-child(4n+4) .stat, .admin-area .grid > .stat:nth-child(4n+4) { border-top-color: var(--color-secondary); background: color-mix(in oklch, var(--color-secondary) 25%, var(--color-base-100)); }
+
+/* sidebar */
+.admin-menu { font-weight: 600; }
+.admin-menu li > a, .admin-menu li > button { padding-block: 0.6rem; border-radius: 0.6rem; }
+.admin-menu li > a:hover { background: color-mix(in oklch, var(--color-primary) 12%, transparent); }
+.admin-menu li > a.menu-active, .admin-menu li > a[aria-current="page"] { background: var(--color-primary); color: var(--color-primary-content); box-shadow: 0 2px 8px color-mix(in oklch, var(--color-primary) 40%, transparent); }
+.admin-menu li > a.menu-active svg, .admin-menu li > a[aria-current="page"] svg { color: var(--color-primary-content) !important; }
+.admin-menu .menu-title { font-weight: 700; color: var(--color-primary); opacity: 1; }
+
+/* cards and tabs */
+.admin-area .tabs-box .tab { font-weight: 700; }
+.admin-area .tabs-box .tab-active { background: var(--color-primary); color: var(--color-primary-content); }
+.admin-area .alert { font-weight: 600; }
+.admin-area .modal-box { border-top: 6px solid var(--color-primary); }
+
+/* ---------- bigger text for PC and tablet only (phones keep the normal sizes) ---------- */
+@media (min-width: 768px) {
+  .admin-area { font-size: 1.0625rem; }
+  .admin-area h1 { font-size: 1.75rem; }
+  .admin-area .label-text, .admin-area label > span.text-sm { font-size: 0.95rem; }
+  .admin-area .text-xs { font-size: 0.85rem; }
+  .admin-area .text-sm { font-size: 1rem; }
+  .admin-area .btn-xs { font-size: 0.82rem; }
+  .admin-area .btn-sm { font-size: 0.95rem; }
+  .admin-area .input, .admin-area .select, .admin-area .textarea { font-size: 1rem; }
+  .admin-area .badge-sm { font-size: 0.8rem; height: 1.5rem; }
+  .admin-area .table { font-size: 1rem; }
+  .admin-area .table thead th { font-size: 0.95rem; }
+  .admin-menu { font-size: 1.05rem; }
+  .admin-area .tabs-box .tab { font-size: 1rem; }
+  .admin-area .modal-box { font-size: 1.05rem; }
+  /* daisyUI shrinks .table-sm rows to 12px; keep them big */
+  .admin-area .table-sm { --fontsize: 1.0625rem; }
+  .admin-area .table :not(thead, tfoot) tr { font-size: 1.0625rem !important; }
+  .admin-area .table :where(th, td) { padding-block: 0.75rem; padding-inline: 0.9rem; }
+  .admin-area .table td, .admin-area .table td * { font-size: inherit; }
+  .admin-area .table td .btn-xs { font-size: 0.85rem !important; }
+  .admin-area .table td .badge { font-size: 0.85rem !important; }
+}

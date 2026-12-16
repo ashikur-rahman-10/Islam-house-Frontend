@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import StoreLayout from './Layouts/StoreLayout';
 import AdminLayout from './Layouts/AdminLayout';
 import POSLayout from './Layouts/POSLayout';
@@ -24,7 +24,8 @@ const MyOrders = L(() => import('./Pages/Customer/MyOrders'));
 const MyOrder = L(() => import('./Pages/Customer/MyOrder'));
 const Dashboard = L(() => import('./Pages/Admin/Dashboard'));
 const AdminBooks = L(() => import('./Pages/Admin/Books'));
-const Inventory = L(() => import('./Pages/Inventory/Inventory'));
+const Stock = L(() => import('./Pages/Stock/Stock'));
+const Returns = L(() => import('./Pages/Returns/Returns'));
 const Purchases = L(() => import('./Pages/Purchases/Purchases'));
 const AdminOrders = L(() => import('./Pages/Admin/Orders'));
 const Invoices = L(() => import('./Pages/Admin/Invoices'));
@@ -47,7 +48,6 @@ const QuotationView = L(() => import('./Pages/Quotations/QuotationView'));
 const Settings = L(() => import('./Pages/Settings/Settings'));
 const Audit = L(() => import('./Pages/Settings/Audit'));
 const POS = L(() => import('./Pages/POS/POS'));
-const Production = L(() => import('./Pages/Production/Production'));
 const Statement = L(() => import('./Pages/Accounting/Statement'));
 const MoveOldData = L(() => import('./Pages/Admin/MoveOldData'));
 
@@ -78,9 +78,10 @@ export default function App() {
         <Route path="admin" element={<P><AdminLayout /></P>}>
           <Route index element={<P any={['reports.financial', 'reports.sales', 'reports.ownSales', 'payments.view', 'expenses.view', 'stock.view', 'reports.inventory', 'profit.view']}><Dashboard /></P>} />
           <Route path="books" element={<P any={['books.view']}><AdminBooks /></P>} />
-          <Route path="inventory" element={<P any={['stock.view']}><Inventory /></P>} />
+          <Route path="stock" element={<P any={['stock.view']}><Stock /></P>} />
+          <Route path="inventory" element={<Navigate to="/admin/stock" replace />} />
+          <Route path="returns" element={<P any={['payments.collect']}><Returns /></P>} />
           <Route path="purchases" element={<P any={['purchases.manage']}><Purchases /></P>} />
-          <Route path="production" element={<P any={['purchases.manage']}><Production /></P>} />
           <Route path="statement" element={<P any={['profit.view']}><Statement /></P>} />
           <Route path="move-data" element={<P any={['settings.manage']}><MoveOldData /></P>} />
           <Route path="orders" element={<P any={['orders.manage']}><AdminOrders /></P>} />

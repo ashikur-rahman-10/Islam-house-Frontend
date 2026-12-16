@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FaBars, FaChevronDown, FaPhoneAlt, FaShoppingCart, FaTimes, FaUser } from "react-icons/fa";
+import { FaBars, FaChevronDown, FaPhoneAlt, FaShoppingCart, FaSignInAlt, FaTimes, FaUser } from "react-icons/fa";
 import useAuth from "../Hooks/useAuth";
 import usePermissions from "../Hooks/usePermissions";
 import { useCart } from "../features/cart/CartProvider";
@@ -71,13 +71,13 @@ const Navbar = () => {
                         <button className="btn btn-ghost btn-square md:hidden" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>
                             {menu ? <FaTimes /> : <FaBars />}
                         </button>
-                        <Link to="/" className="flex items-center shrink-0" aria-label={`${shopName} home`}>
-                            <BrandLogo className="h-10 sm:h-12 w-auto" />
+                        <Link to="/" className="flex items-center min-w-0 shrink" aria-label={`${shopName} home`}>
+                            <BrandLogo className="h-10 sm:h-12 w-auto max-w-full" />
                         </Link>
                         <SearchBox key={q} initial={q} className="hidden md:block flex-1 max-w-2xl mx-auto" />
-                        <div className="ml-auto flex items-center gap-1">
+                        <div className="ml-auto flex items-center gap-1 shrink-0 relative z-10">
                             <ThemeToggle className="hidden sm:inline-flex" />
-                            <ThemeToggle compact className="sm:hidden" />
+                            <ThemeToggle compact iconOnly className="sm:hidden px-2" />
                             {signedIn ? (
                                 <div className="dropdown dropdown-end">
                                     <button className="btn btn-ghost btn-sm gap-2" tabIndex={0}>
@@ -93,7 +93,7 @@ const Navbar = () => {
                                     </ul>
                                 </div>
                             ) : (
-                                <Link to="/login" className="btn btn-primary btn-sm">Login</Link>
+                                <Link to="/login" className="btn btn-primary btn-sm gap-1 shrink-0" aria-label="Login"><FaSignInAlt /> Login</Link>
                             )}
                             <Link to="/cart" className="btn btn-ghost btn-sm relative" aria-label={`Cart, ${count} items`}>
                                 <FaShoppingCart className="text-lg" />
@@ -131,6 +131,7 @@ const Navbar = () => {
                             <li><Link to="/info/faq">FAQ</Link></li>
                             <li><Link to="/info/returns">Return policy</Link></li>
                             <li><Link to="/info/contact">Contact</Link></li>
+                            {!signedIn && <li><Link to="/login" className="font-bold text-primary"><FaSignInAlt /> Login</Link></li>}
                             {signedIn && isStaff && <li><Link to="/employee/profile">My profile</Link></li>}
                             {signedIn && isStaff && <li><Link to="/admin">Admin panel</Link></li>}
                             {signedIn && isStaff && <li><Link to="/pos">POS</Link></li>}
