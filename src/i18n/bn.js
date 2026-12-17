@@ -1,5 +1,6 @@
 // English -> Bangla. Add a line here to translate any other text of the admin panel (the English text must match exactly).
 const BN = {
+    "Income (money received)": "আয় (প্রাপ্ত টাকা)", "Refunds and reversals": "ফেরত ও বাতিল", "Net income": "নিট আয়", "Closing amount (income - expenses)": "ক্লোজিং (আয় - খরচ)", "Income by method": "মাধ্যম অনুযায়ী আয়", "Income - expenses": "আয় - খরচ",
     "Stock product value": "স্টক পণ্যের মূল্য", "Current month profit": "চলতি মাসের লাভ", "Vendor due": "ভেন্ডরের পাওনা", "Stock item count": "স্টকের আইটেম সংখ্যা", "Low stock item": "কম স্টকের আইটেম",
     "Today's sold products": "আজকের বিক্রিত পণ্য", "Daily transaction": "দৈনিক লেনদেন", "Profit": "লাভ", "Net sell": "নিট বিক্রি", "Selling return amount": "বিক্রয় ফেরতের পরিমাণ", "Profit / Loss": "লাভ / ক্ষতি", "Today's closing cash amount": "আজকের ক্লোজিং ক্যাশ",
     "Daily Report": "দৈনিক রিপোর্ট", "Report of a day": "একদিনের রিপোর্ট", "Report date": "রিপোর্টের তারিখ", "Open full page →": "পুরো পেজ খুলুন →",
