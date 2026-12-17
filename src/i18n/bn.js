@@ -1,8 +1,20 @@
 // English -> Bangla. Add a line here to translate any other text of the admin panel (the English text must match exactly).
 const BN = {
+    "Stock product value": "স্টক পণ্যের মূল্য", "Current month profit": "চলতি মাসের লাভ", "Vendor due": "ভেন্ডরের পাওনা", "Stock item count": "স্টকের আইটেম সংখ্যা", "Low stock item": "কম স্টকের আইটেম",
+    "Today's sold products": "আজকের বিক্রিত পণ্য", "Daily transaction": "দৈনিক লেনদেন", "Profit": "লাভ", "Net sell": "নিট বিক্রি", "Selling return amount": "বিক্রয় ফেরতের পরিমাণ", "Profit / Loss": "লাভ / ক্ষতি", "Today's closing cash amount": "আজকের ক্লোজিং ক্যাশ",
+    "Daily Report": "দৈনিক রিপোর্ট", "Report of a day": "একদিনের রিপোর্ট", "Report date": "রিপোর্টের তারিখ", "Open full page →": "পুরো পেজ খুলুন →",
+    "Sold products": "বিক্রিত পণ্য", "Closing cash amount": "ক্লোজিং ক্যাশ", "Expenses": "খরচ", "Customer due": "কাস্টমার বাকি",
+    "Stock value (at cost)": "স্টকের মূল্য (ক্রয়মূল্যে)", "Stock value (at selling price)": "স্টকের মূল্য (বিক্রয়মূল্যে)", "Copies in stock": "স্টকে কপি", "Book titles": "বইয়ের নাম সংখ্যা", "Total customer due": "মোট কাস্টমার বাকি",
+    "Customers with due": "বাকি আছে এমন কাস্টমার", "Highest due": "সবচেয়ে বেশি বাকি", "Net sales": "নিট বিক্রয়", "Cost of books sold": "বিক্রিত বইয়ের ক্রয়মূল্য", "Gross profit": "মোট লাভ", "Delivery income": "ডেলিভারি আয়",
+    "Profit / loss": "লাভ / ক্ষতি", "Expenses by category": "ক্যাটাগরি অনুযায়ী খরচ", "We still have to pay": "আমাদের পরিশোধ করতে হবে", "Paid in advance": "অগ্রিম পরিশোধ", "By vendor": "ভেন্ডর অনুযায়ী", "Vendor": "ভেন্ডর",
+    "Purchased": "ক্রয়", "Balance": "ব্যালান্স", "Titles in stock": "স্টকে থাকা বই", "Titles out of stock": "স্টক শেষ বই", "Books at or below reorder level": "রিঅর্ডার লেভেলে বা তার নিচে", "Running low": "কমে আসছে",
+    "Copies sold": "বিক্রি হওয়া কপি", "Different books": "ভিন্ন বই", "Sold amount": "বিক্রির পরিমাণ", "Books sold": "বিক্রিত বই", "Copies": "কপি", "Money received": "প্রাপ্ত টাকা", "Refunds": "ফেরত", "Reversals": "বাতিল",
+    "Net received": "নিট প্রাপ্তি", "Waiting for verification": "যাচাইয়ের অপেক্ষায়", "By method": "মাধ্যম অনুযায়ী", "Business expenses": "ব্যবসার খরচ", "Entries": "এন্ট্রি", "Owner withdrawals (not an expense)": "মালিকের উত্তোলন (খরচ নয়)",
+    "By category": "ক্যাটাগরি অনুযায়ী", "Net sales ": "নিট বিক্রয়", "Profit (before expenses)": "লাভ (খরচের আগে)", "Gross sales": "মোট বিক্রয়", "Discounts": "ছাড়", "Delivery charges": "ডেলিভারি চার্জ",
+    "Returned value": "ফেরত মূল্য", "All accounts together": "সব অ্যাকাউন্ট মিলিয়ে",
     // ---- menu ----
     "Dashboard": "ড্যাশবোর্ড", "POS": "পিওএস (বিক্রয়)", "Selling Invoice": "বিক্রয় ইনভয়েস", "Customer dues": "কাস্টমার বাকি", "Returns": "রিটার্ন",
-    "Payments": "পেমেন্ট", "Expenses": "খরচ", "Accounts": "অ্যাকাউন্ট", "Income & expense": "আয়-ব্যয়", "Quotations": "কোটেশন", "Online orders": "অনলাইন অর্ডার",
+    "Payments": "পেমেন্ট", "Accounts": "অ্যাকাউন্ট", "Income & expense": "আয়-ব্যয়", "Quotations": "কোটেশন", "Online orders": "অনলাইন অর্ডার",
     "Customers": "কাস্টমার", "Books & catalog": "বই ও ক্যাটালগ", "Stock": "স্টক", "Purchases & suppliers": "ক্রয় ও সরবরাহকারী", "Reports": "রিপোর্ট",
     "Employees": "কর্মচারী", "Move old data": "পুরনো ডাটা আনুন", "Settings": "সেটিংস", "Names & categories": "নাম ও ক্যাটাগরি", "Banners": "ব্যানার",
     "Features": "ফিচার", "Audit logs": "অডিট লগ", "Quick links": "দ্রুত লিংক", "Open POS →": "পিওএস খুলুন →", "Storefront": "অনলাইন দোকান", "My profile": "আমার প্রোফাইল",
@@ -42,12 +54,12 @@ const BN = {
     "Load invoice": "ইনভয়েস দেখুন", "Payment": "পেমেন্ট", "Payment no.": "পেমেন্ট নং", "Payment received": "পেমেন্ট গ্রহণ", "Received by": "গ্রহণকারী", "Verified by": "যাচাইকারী", "Invoice date": "ইনভয়েসের তারিখ", "Invoice total": "ইনভয়েস মোট", "Paid so far": "এ পর্যন্ত পরিশোধ", "Due now": "বর্তমান বাকি", "Invoice status": "ইনভয়েসের অবস্থা", "Customer code": "কাস্টমার কোড", "Cancels payment": "যে পেমেন্ট বাতিল করে", "Cancelled by": "যিনি বাতিল করেছেন", "Shop name in Bangla (দোকানের বাংলা নাম)": "দোকানের বাংলা নাম", "Shop name printed on invoice": "ইনভয়েসে ছাপার দোকানের নাম", "Or select an invoice": "অথবা তালিকা থেকে ইনভয়েস বাছুন", "Select": "বাছুন", "← Change invoice": "← ইনভয়েস বদলান", "No invoices for this date": "এই তারিখে কোনো ইনভয়েস নেই", "Return qty": "ফেরত সংখ্যা", "Sold qty": "বিক্রি", "Refund method": "ফেরতের মাধ্যম", "Return recorded": "রিটার্ন রেকর্ড হয়েছে", "No returns for this period": "এই সময়ে কোনো রিটার্ন নেই",
     "Back to returns": "রিটার্ন তালিকায় ফিরুন", "Returns & refunds": "রিটার্ন ও ফেরত", "Reduces due": "বাকি কমেছে", "Cash refund": "নগদ ফেরত", "Items": "আইটেম", "Pick the books the customer is returning": "যে বই ফেরত আসছে তা বেছে নিন",
     // ---- Expenses / payments / dues ----
-    "Expenses & owner withdrawals": "খরচ ও মালিকের উত্তোলন", "Filter by type": "ধরন অনুযায়ী", "Business expense": "ব্যবসার খরচ", "Business expenses": "ব্যবসার খরচ", "Owner withdrawals": "মালিকের উত্তোলন",
+    "Expenses & owner withdrawals": "খরচ ও মালিকের উত্তোলন", "Filter by type": "ধরন অনুযায়ী", "Business expense": "ব্যবসার খরচ", "Owner withdrawals": "মালিকের উত্তোলন",
     "Business expenses (posted)": "ব্যবসার খরচ (পোস্টেড)", "Owner withdrawals (posted)": "মালিকের উত্তোলন (পোস্টেড)", "Owner withdrawal (malik nilo)": "মালিকের উত্তোলন (মালিক নিলো)", "owner withdrawal": "মালিকের উত্তোলন",
-    "Total customer due": "মোট কাস্টমার বাকি", "Customers with due": "বাকি আছে এমন কাস্টমার", "Oldest invoice": "সবচেয়ে পুরনো ইনভয়েস", "Open ledger": "খাতা খুলুন", "Customer ledger": "কাস্টমার খাতা",
+    "Oldest invoice": "সবচেয়ে পুরনো ইনভয়েস", "Open ledger": "খাতা খুলুন", "Customer ledger": "কাস্টমার খাতা",
     "Filter by name or mobile (optional)": "নাম বা মোবাইল দিয়ে খুঁজুন (ঐচ্ছিক)", "Billed": "বিল", "Paid (net)": "পরিশোধ (নেট)", "All dues": "সব বাকি", "No customer owes any money. 🎉": "কারো কাছে কোনো বাকি নেই। 🎉",
     "Open an invoice to collect a partial or full payment.": "আংশিক বা পূর্ণ টাকা আদায়ের জন্য ইনভয়েস খুলুন।", "No customer with due matches this search.": "এই খোঁজে কোনো বাকি কাস্টমার মেলেনি।",
-    "Cash, bank & mobile accounts": "ক্যাশ, ব্যাংক ও মোবাইল অ্যাকাউন্ট", "Account": "অ্যাকাউন্ট", "Balance": "ব্যালান্স", "Opening": "শুরুর", "In": "ইন", "Out": "আউট", "Add account": "অ্যাকাউন্ট যোগ",
+    "Cash, bank & mobile accounts": "ক্যাশ, ব্যাংক ও মোবাইল অ্যাকাউন্ট", "Account": "অ্যাকাউন্ট", "Opening": "শুরুর", "In": "ইন", "Out": "আউট", "Add account": "অ্যাকাউন্ট যোগ",
     // ---- Books / customers / orders / dashboard ----
     "New book": "নতুন বই", "+ New book": "+ নতুন বই", "Active & inactive": "সক্রিয় ও নিষ্ক্রিয়", "Search name / SKU / ISBN": "নাম / SKU / ISBN দিয়ে খুঁজুন", "Add to catalog": "ক্যাটালগে যোগ",
     "Same name in the other language (optional)": "অন্য ভাষায় একই নাম (ঐচ্ছিক)", "SKU": "এসকেইউ", "Title": "শিরোনাম", "Cost": "ক্রয়মূল্য", "Web": "ওয়েব", "Deactivate": "নিষ্ক্রিয় করুন", "Activate": "সক্রিয় করুন",
