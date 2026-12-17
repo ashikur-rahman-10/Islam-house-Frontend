@@ -64,10 +64,10 @@ const LangProvider = ({ children }) => {
             document.querySelectorAll(SCOPE).forEach((root) => {
                 const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
                 for (let n = w.nextNode(); n; n = w.nextNode()) {
-                    const p = n.parentElement; if (p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) continue;
+                    const p = n.parentElement; if (p && (/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest(".invoice-sheet"))) continue;
                     handleText(n);
                 }
-                handleAttrs(root); root.querySelectorAll("[placeholder],[aria-label],[title]").forEach(handleAttrs);
+                handleAttrs(root); root.querySelectorAll("[placeholder],[aria-label],[title]").forEach((el) => { if (!el.closest(".invoice-sheet")) handleAttrs(el); });
             });
         };
         const restore = () => {

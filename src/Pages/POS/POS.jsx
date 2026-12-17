@@ -6,11 +6,11 @@ import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import BarcodeInput from "../../Components/BarcodeInput";
 import CustomerPicker from "../../Components/POS/CustomerPicker";
 import LoadingButton from "../../Components/LoadingButton";
-import { createSale, lookupBook, searchBooks } from "../../api/posApi";
+import { createSale, getInvoice, lookupBook, searchBooks } from "../../api/posApi";
+import { InvoicePrint } from "../../Components/InvoicePrint";
 import { fetchPublicSettings } from "../../api/booksApi";
 import { useDocTitle } from "../../Components/Ui";
 import { errMsg, money, requestId } from "../../utils/format";
-import { InvoicePrint } from "../Admin/InvoiceView";
 import useSite from "../../Hooks/useSite";
 import usePermissions from "../../Hooks/usePermissions";
 import useFeatures from "../../Hooks/useFeatures";
@@ -48,6 +48,7 @@ const POS = () => {
     const [done, setDone] = useState(null); // { sale, token } - set ONLY after the server confirms
     const rid = useRef(requestId()); // same id on every retry of this sale => the server never creates a second invoice
     const pub = useQuery({ queryKey: ["public-settings"], queryFn: fetchPublicSettings });
+    const saved = useQuery({ queryKey: ["pos-receipt", done?.sale?.invoiceNumber], queryFn: () => getInvoice(api, done.sale.invoiceNumber), enabled: !!done });
 
     // the cart survives a refresh and a rejected sale
     useEffect(() => {
@@ -164,7 +165,8 @@ const POS = () => {
                 </div>
                 <div className="overflow-x-auto">
                     <InvoicePrint
-                        data={{ invoice: done.sale, payments: [], company: pub.data?.company || {}, currency: pub.data?.currency || "BDT", invoiceSettings: pub.data?.invoice || {}, catalog: { itemName: L.item } }}
+                        key={saved.data ? "full" : "quick"}
+                        data={saved.data || { invoice: done.sale, payments: [], company: pub.data?.company || {}, currency: pub.data?.currency || "BDT", invoiceSettings: pub.data?.invoice || {}, catalog: { itemName: L.item } }}
                         token={done.token}
                         api={api}
                     />

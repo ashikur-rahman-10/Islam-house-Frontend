@@ -26,6 +26,7 @@ const Dashboard = L(() => import('./Pages/Admin/Dashboard'));
 const AdminBooks = L(() => import('./Pages/Admin/Books'));
 const Stock = L(() => import('./Pages/Stock/Stock'));
 const Returns = L(() => import('./Pages/Returns/Returns'));
+const PaymentDetail = L(() => import('./Pages/Accounting/PaymentDetail'));
 const Purchases = L(() => import('./Pages/Purchases/Purchases'));
 const AdminOrders = L(() => import('./Pages/Admin/Orders'));
 const Invoices = L(() => import('./Pages/Admin/Invoices'));
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="books" element={<P any={['books.view']}><AdminBooks /></P>} />
           <Route path="stock" element={<P any={['stock.view']}><Stock /></P>} />
           <Route path="inventory" element={<Navigate to="/admin/stock" replace />} />
+          <Route path="payments/:number" element={<P any={['payments.view', 'payments.collect']}><PaymentDetail /></P>} />
           <Route path="returns" element={<P any={['payments.collect']}><Returns /></P>} />
           <Route path="purchases" element={<P any={['purchases.manage']}><Purchases /></P>} />
           <Route path="statement" element={<P any={['profit.view']}><Statement /></P>} />

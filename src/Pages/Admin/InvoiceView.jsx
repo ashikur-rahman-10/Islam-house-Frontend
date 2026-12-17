@@ -1,66 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import JsBarcode from 'jsbarcode';
-import QRCode from 'qrcode';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import usePermissions from '../../Hooks/usePermissions';
-import { createReturn, getInvoice, qrToken, settle } from '../../api/posApi';
+import { createReturn, getInvoice, settle } from '../../api/posApi';
+import { InvoicePrint } from '../../Components/InvoicePrint';
 import { Badge, DataTable, ErrorBox, Spinner, act, useDocTitle } from '../../Components/Ui';
 import CustomerPicker from '../../Components/POS/CustomerPicker';
 import LoadingButton from '../../Components/LoadingButton';
 import { date, dateTime, money, requestId } from '../../utils/format';
-import defaultLogo from '../../assets/Images/logo.png';
 
-// Printable invoice. Barcode = invoice number; QR = public verification link (token is fetched fresh, never stored raw).
-export function InvoicePrint({ data, token: initialToken, api }) {
-  const { invoice: inv, company, invoiceSettings, catalog } = data;
-  const [size, setSize] = useState(invoiceSettings?.defaultSize || 'A4');
-  const [qr, setQr] = useState('');
-  const [logoFailed, setLogoFailed] = useState(false);
-  const bar = useRef(null);
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      if (invoiceSettings?.enableQr === false) return;
-      const token = initialToken || (await qrToken(api, inv._id).catch(() => null));
-      if (token && live) setQr(await QRCode.toDataURL(`${window.location.origin}/verify/${token}`, { margin: 1, width: 120 }));
-    })();
-    return () => { live = false; };
-  }, [inv._id, initialToken, api, invoiceSettings?.enableQr]);
-  useEffect(() => { if (bar.current && invoiceSettings?.enableBarcode !== false) { try { JsBarcode(bar.current, inv.invoiceNumber, { height: 36, displayValue: true, fontSize: 12 }); } catch { /* ignore */ } } }, [inv.invoiceNumber, invoiceSettings?.enableBarcode]);
-  const pageStyle = `@page { size: ${size}; margin: 0 }`;
-  return (
-    <div>
-      <style>{pageStyle}</style>
-      <div className="no-print flex gap-2 mb-3 items-center">
-        <select className="select select-bordered select-sm" value={size} onChange={(e) => setSize(e.target.value)}><option>A4</option><option>A5</option></select>
-        <button className="btn btn-primary btn-sm" onClick={() => window.print()}>Print</button>
-      </div>
-      <div className={`invoice-sheet ${size} shadow`}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <div><img src={logoFailed || !company?.logoUrl ? defaultLogo : company.logoUrl} onError={() => setLogoFailed(true)} alt={company?.name || 'Islam House Publications'} style={{ height: size === 'A5' ? 54 : 76, width: 'auto', display: 'block' }} /><div style={{ marginTop: 4 }}>{company?.address}</div><div>{company?.phone}</div></div>
-          <div style={{ textAlign: 'right' }}><div style={{ fontWeight: 700 }}>INVOICE</div><div>{inv.invoiceNumber}</div><div>{date(inv.finalizedAt)}</div><svg ref={bar} /></div>
-        </div>
-        <div style={{ margin: '8px 0' }}>Customer: {inv.customerSnapshot?.name || 'Walk-in customer'} {inv.customerSnapshot?.phone}{inv.customerSnapshot?.address ? ` — ${inv.customerSnapshot.address}` : ''}</div>
-        <table><thead><tr><th>#</th><th>{catalog?.itemName || 'Item'}</th><th className="num">Price</th><th className="num">Qty</th><th className="num">Disc.</th><th className="num">Total</th></tr></thead>
-          <tbody>{inv.items.map((i, n) => <tr key={n}><td>{n + 1}</td><td>{i.titleSnapshot}</td><td className="num">{money(i.unitPrice)}</td><td className="num">{i.quantity}</td><td className="num">{money(i.discountAmount)}</td><td className="num">{money(i.lineTotal)}</td></tr>)}</tbody></table>
-        <div style={{ marginLeft: 'auto', width: '55%', marginTop: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Subtotal</span><span>{money(inv.subtotal)}</span></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Discount</span><span>-{money(inv.discountTotal)}</span></div>
-          {inv.shippingFee > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Shipping</span><span>{money(inv.shippingFee)}</span></div>}
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Total</span><span>{money(inv.grandTotal)}</span></div>
-          {inv.returnedAmount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Returned</span><span>-{money(inv.returnedAmount)}</span></div>}
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Paid</span><span>{money(inv.paidAmount - inv.refundedAmount)}</span></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Due</span><span>{money(inv.dueAmount)}</span></div>
-        </div>
-        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <div style={{ fontSize: '0.9em' }}>Thank you for your purchase.</div>{qr && <img src={qr} alt="Verify invoice" width="90" height="90" />}
-        </div>
-      </div>
-    </div>
-  );
-}
+// The printable invoice lives in Components/InvoicePrint.jsx (also used by the POS receipt)
+export { InvoicePrint };
 
 export default function InvoiceView() {
   const { number } = useParams();

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import usePermissions from '../../Hooks/usePermissions';
@@ -22,7 +23,7 @@ export default function Payments() {
       <DateFilter value={range} onChange={(v) => { setRange(v); setPage(1); }} />
       {isLoading ? <Spinner /> : error ? <ErrorBox error={error} retry={refetch} /> : (<>
         <DataTable rows={data.items} columns={[
-          { key: 'paymentNumber', label: 'No.' }, { key: 'receivedAt', label: 'Date', render: (p) => dateTime(p.receivedAt) }, { key: 'invoiceNumber', label: 'Invoice' }, { key: 'paymentType', label: 'Type' },
+          { key: 'paymentNumber', label: 'No.', render: (p) => <Link className="link link-primary font-bold" to={`/admin/payments/${encodeURIComponent(p.paymentNumber)}`}>{p.paymentNumber}</Link> }, { key: 'receivedAt', label: 'Date', render: (p) => dateTime(p.receivedAt) }, { key: 'invoiceNumber', label: 'Invoice' }, { key: 'paymentType', label: 'Type' },
           { key: 'method', label: 'Method' }, { key: 'amount', label: 'Amount', render: (p) => money(p.amount) }, { key: 'transactionReference', label: 'Reference' },
           { key: 'verificationStatus', label: 'Status', render: (p) => <><Badge status={p.verificationStatus} />{p.isReversed && <span className="badge badge-ghost badge-sm ml-1">reversed</span>}</> },
           { key: 'act', label: '', render: (p) => can('payments.collect') && (<div className="flex gap-1">

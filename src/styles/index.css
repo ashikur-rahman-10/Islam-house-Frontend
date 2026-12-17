@@ -204,3 +204,36 @@ img, svg, video { max-width: 100%; }
   .admin-area .table td .btn-xs { font-size: 0.85rem !important; }
   .admin-area .table td .badge { font-size: 0.85rem !important; }
 }
+
+/* ---------- printed invoice (follows the paper sample) ---------- */
+.inv-paper { line-height: 1.35; }
+.inv-paper .inv-head { display: grid; grid-template-columns: 170px 1fr 170px; align-items: center; gap: 10px; text-align: center; margin-bottom: 12px; }
+.inv-paper .inv-logo { max-width: 170px; max-height: 64px; width: auto; height: auto; object-fit: contain; justify-self: start; }
+.inv-paper .inv-shop { min-width: 0; }
+.inv-paper .inv-shop-name { font-size: 1.7em; font-weight: 700; }
+.inv-paper .inv-line { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-size: 1.02em; }
+.inv-paper table.inv-box { margin-bottom: 14px; }
+.inv-paper table.inv-box th, .inv-paper table.inv-box td { border: 1px solid #555; padding: 4px 8px; }
+.inv-paper table.inv-box thead th { background: #f1f1f1; text-align: center; }
+.inv-paper .inv-key { width: 14%; text-align: center; background: #f7f7f7; white-space: nowrap; }
+.inv-paper .inv-c { text-align: center; }
+.inv-paper .inv-r { text-align: right; }
+.inv-paper .inv-l { text-align: left; }
+.inv-paper .inv-pct { color: #666; font-size: .9em; }
+.inv-paper .inv-total td { font-weight: 700; }
+.inv-paper .inv-sum { text-align: right; margin: 6px 0 14px; line-height: 1.7; }
+.inv-paper .inv-sum b { font-weight: 700; }
+.inv-paper .inv-due { font-weight: 700; }
+.inv-paper .inv-words { font-style: italic; margin-top: 6px; }
+.inv-paper .inv-sub { font-size: 1.25em; font-weight: 700; margin: 18px 0 6px; }
+.inv-paper .inv-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 22px; font-size: .95em; }
+.inv-paper .inv-thanks { margin-top: 4px; color: #444; }
+.inv-paper .inv-barcode { max-width: 150px; height: 34px; }
+.inv-paper .inv-qr { text-align: center; font-size: .8em; }
+.invoice-sheet.A5.inv-paper .inv-head { grid-template-columns: 110px 1fr 110px; }
+.invoice-sheet.A5.inv-paper .inv-logo { max-width: 110px; max-height: 46px; }
+.invoice-sheet.A5.inv-paper table.inv-box th, .invoice-sheet.A5.inv-paper table.inv-box td { padding: 3px 5px; }
+
+/* date boxes: wide enough that the text never runs under the calendar icon */
+.admin-area input[type="date"] { min-width: 11.5rem; padding-inline: 0.75rem; }
+.admin-area input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 0.4rem; cursor: pointer; }

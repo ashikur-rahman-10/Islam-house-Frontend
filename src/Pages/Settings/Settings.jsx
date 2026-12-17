@@ -26,9 +26,9 @@ export default function Settings() {
   const editable = can('settings.manage');
   const save = async (v) => {
     const body = {
-      company: { name: v.company.name, address: v.company.address, phone: v.company.phone },
+      company: { name: v.company.name, nameBn: v.company.nameBn || '', address: v.company.address, phone: v.company.phone },
       currency: v.currency, timezone: v.timezone,
-      invoice: { prefix: v.invoice.prefix, defaultSize: v.invoice.defaultSize, enableBarcode: !!v.invoice.enableBarcode, enableQr: !!v.invoice.enableQr },
+      invoice: { prefix: v.invoice.prefix, shopNameLanguage: v.invoice.shopNameLanguage || 'en', defaultSize: v.invoice.defaultSize, enableBarcode: !!v.invoice.enableBarcode, enableQr: !!v.invoice.enableQr },
       shipping: { insideDhaka: Number(v.shipping.insideDhaka), outsideDhaka: Number(v.shipping.outsideDhaka) },
       ...(isSuper && { paymentMethods: Object.fromEntries(PM.map((m) => [m, !!v.paymentMethods[m]])), stock: { allowNegativeStock: !!v.stock.allowNegativeStock } }),
     };
@@ -50,6 +50,8 @@ export default function Settings() {
       {tab === 'general' && <LogoSettings />}
       <form onSubmit={handleSubmit(save)} className={`bg-base-100 p-4 rounded-box grid md:grid-cols-2 gap-3 ${tab === 'general' ? '' : 'hidden'}`}>
         <Field label="Shop name (shown everywhere: header, footer, invoices, browser tab)"><input className="input input-bordered w-full" disabled={dis} {...register('company.name')} /></Field>
+        <Field label="Shop name in Bangla (দোকানের বাংলা নাম)"><input className="input input-bordered w-full" disabled={dis} {...register('company.nameBn')} /></Field>
+        <Field label="Shop name printed on invoice"><select className="select select-bordered w-full" disabled={dis} {...register('invoice.shopNameLanguage')}><option value="en">English</option><option value="bn">Bangla</option><option value="both">Both (Bangla + English)</option></select></Field>
         <Field label="Phone"><input className="input input-bordered w-full" disabled={dis} {...register('company.phone')} /></Field>
         <Field label="Address"><input className="input input-bordered w-full" disabled={dis} {...register('company.address')} /></Field>
         <Field label="Currency"><input className="input input-bordered w-full" disabled={dis} {...register('currency')} /></Field>
