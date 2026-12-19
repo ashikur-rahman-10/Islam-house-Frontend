@@ -7,23 +7,44 @@ import { takaInWords } from "../utils/numberToWords";
 import defaultLogo from "../assets/Images/logo.png";
 
 // plain numbers like the paper invoice: 4,800 / 120.25
+const SIZE_KEY = "ihp_invoice_size";
 const num = (n) => (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 // Printable invoice. Barcode = invoice number; QR = public verification link (the token is fetched fresh, never stored raw).
-export const InvoicePrint = ({ data, token: initialToken, api }) => {
+export const InvoicePrint = ({ data, token: initialToken, api, autoPrint = false }) => {
     const { invoice: inv, company, invoiceSettings, customerCode, soldBy } = data;
     const payments = (data.payments || []).filter((p) => p.verificationStatus !== "rejected");
-    const [size, setSize] = useState(invoiceSettings?.defaultSize || "A4");
+    // the paper size last used on this computer is remembered; first time it follows the Settings default
+    const [size, setSize] = useState(() => {
+        const last = localStorage.getItem(SIZE_KEY);
+        return last === "A4" || last === "A5" ? last : invoiceSettings?.defaultSize || "A4";
+    });
     const [qr, setQr] = useState("");
+    const [qrReady, setQrReady] = useState(invoiceSettings?.enableQr === false);
+    const [logoReady, setLogoReady] = useState(false);
     const [logoFailed, setLogoFailed] = useState(false);
     const bar = useRef(null);
+    const printed = useRef(false);
+
+    const changeSize = (v) => {
+        setSize(v);
+        try {
+            localStorage.setItem(SIZE_KEY, v);
+        } catch {
+            /* storage unavailable */
+        }
+    };
 
     useEffect(() => {
         let live = true;
         (async () => {
             if (invoiceSettings?.enableQr === false) return;
-            const token = initialToken || (await qrToken(api, inv._id).catch(() => null));
-            if (token && live) setQr(await QRCode.toDataURL(`${window.location.origin}/verify/${token}`, { margin: 1, width: 160 }));
+            try {
+                const token = initialToken || (await qrToken(api, inv._id).catch(() => null));
+                if (token && live) setQr(await QRCode.toDataURL(`${window.location.origin}/verify/${token}`, { margin: 1, width: 160 }));
+            } finally {
+                if (live) setQrReady(true);
+            }
         })();
         return () => { live = false; };
     }, [inv._id, initialToken, api, invoiceSettings?.enableQr]);
@@ -33,6 +54,22 @@ export const InvoicePrint = ({ data, token: initialToken, api }) => {
             try { JsBarcode(bar.current, inv.invoiceNumber, { height: 30, displayValue: false, margin: 0 }); } catch { /* the barcode is optional */ }
         }
     }, [inv.invoiceNumber, invoiceSettings?.enableBarcode]);
+
+    // logo is never allowed to block printing for more than 2 seconds
+    useEffect(() => {
+        const t = setTimeout(() => setLogoReady(true), 2000);
+        return () => clearTimeout(t);
+    }, []);
+
+    // auto print: once the logo, barcode and QR are drawn, open the browser print window once
+    useEffect(() => {
+        if (!autoPrint || printed.current || !logoReady || !qrReady) return undefined;
+        const t = setTimeout(() => {
+            printed.current = true;
+            window.print();
+        }, 300);
+        return () => clearTimeout(t);
+    }, [autoPrint, logoReady, qrReady]);
 
     // MRP = the normal selling price; older invoices did not store it, so their list price is used
     const rows = inv.items.map((i) => {
@@ -56,13 +93,13 @@ export const InvoicePrint = ({ data, token: initialToken, api }) => {
         <div>
             <style>{`@page { size: ${size}; margin: 0 }`}</style>
             <div className="no-print flex gap-2 mb-3 items-center">
-                <select className="select select-bordered select-sm" value={size} onChange={(e) => setSize(e.target.value)}><option>A4</option><option>A5</option></select>
-                <button className="btn btn-primary btn-sm" onClick={() => window.print()}>Print</button>
+                <label className="flex items-center gap-2"><span className="pos-label">Paper size</span><select className="select select-bordered select-sm" value={size} onChange={(e) => changeSize(e.target.value)}><option>A4</option><option>A5</option></select></label>
+                <button className="btn btn-primary btn-sm" onClick={() => window.print()}>Print (P)</button>
             </div>
 
             <div className={`invoice-sheet inv-paper ${size} shadow`}>
                 <div className="inv-head">
-                    <img className="inv-logo" src={logoFailed || !company?.logoUrl ? defaultLogo : company.logoUrl} onError={() => setLogoFailed(true)} alt={company?.name || "Logo"} />
+                    <img className="inv-logo" src={logoFailed || !company?.logoUrl ? defaultLogo : company.logoUrl} onLoad={() => setLogoReady(true)} onError={() => setLogoFailed(true)} alt={company?.name || "Logo"} />
                     <div className="inv-shop">
                         {shopNames.map((n) => <div key={n} className="inv-shop-name">{n}</div>)}
                         <div>{company?.address}</div>

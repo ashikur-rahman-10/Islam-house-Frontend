@@ -1,10 +1,25 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
-import BN from "../i18n/bn";
+import BN_BASE from "../i18n/bn";
+import BN_PAGES from "../i18n/bnPages";
+import BN_REPORTS from "../i18n/bnReports";
+
+// later files win when the same English text is in more than one
+const BN = { ...BN_BASE, ...BN_PAGES, ...BN_REPORTS };
 
 const KEY = "ihp-lang";
+// text with a changing part (numbers, names): [pattern, build(match, translate)]
 const PATTERNS = [
     [/^Page (\d+) \/ (\d+)$/, (m) => `পৃষ্ঠা ${m[1]} / ${m[2]}`],
     [/^Showing (\d+) of (\d+)$/, (m) => `${m[2]} টির মধ্যে ${m[1]} টি`],
+    [/^Sales from the old software \((.*)\)$/, (m) => `পুরনো সফটওয়্যারের বিক্রি (${m[1]})`],
+    [/^(.+) \((\d+) bills\)$/, (m, T) => `${T(m[1])} (${m[2]} টি বিল)`],
+    [/^(\d+) invoices?$/, (m) => `${m[1]} টি ইনভয়েস`],
+    [/^(\d+) customers?$/, (m) => `${m[1]} জন কাস্টমার`],
+    [/^(\d+) copies$/, (m) => `${m[1]} কপি`],
+    [/^(\d+) payments?$/, (m) => `${m[1]} টি পেমেন্ট`],
+    [/^(\d+) entries$/, (m) => `${m[1]} টি এন্ট্রি`],
+    [/^(\d+) returns?$/, (m) => `${m[1]} টি রিটার্ন`],
+    [/^(\d+) pcs$/, (m) => `${m[1]} পিস`],
 ];
 
 const read = () => {
@@ -16,7 +31,7 @@ export const tr = (text) => {
     if (typeof text !== "string" || read() !== "bn") return text;
     const key = text.trim();
     if (BN[key]) return text.replace(key, BN[key]);
-    for (const [re, fn] of PATTERNS) { const m = key.match(re); if (m) return text.replace(key, fn(m)); }
+    for (const [re, fn] of PATTERNS) { const m = key.match(re); if (m) return text.replace(key, fn(m, (x) => BN[x] || x)); }
     return text;
 };
 
@@ -28,7 +43,7 @@ const ATTRS = ["placeholder", "aria-label", "title"];
 const swap = (text) => {
     const key = text.trim();
     if (!key) return null;
-    const out = BN[key] || PATTERNS.map(([re, fn]) => { const m = key.match(re); return m ? fn(m) : null; }).find(Boolean);
+    const out = BN[key] || PATTERNS.map(([re, fn]) => { const m = key.match(re); return m ? fn(m, (x) => BN[x] || x) : null; }).find(Boolean);
     return out ? text.replace(key, out) : null;
 };
 
@@ -49,7 +64,12 @@ const LangProvider = ({ children }) => {
             const rec = textRec.get(n);
             if (rec && n.nodeValue === rec.out) return;              // still our translation
             const out = swap(n.nodeValue);
-            if (out) { textRec.set(n, { orig: n.nodeValue, out }); n.nodeValue = out; } else textRec.delete(n);
+            if (out) { textRec.set(n, { orig: n.nodeValue, out }); n.nodeValue = out; } else {
+                textRec.delete(n);
+                // English text with no Bangla yet: in the browser console, [...window.__bnMissing] lists them
+                const t = n.nodeValue.trim();
+                if (t.length > 1 && /[A-Za-z]/.test(t) && !/^[\d\s.,:%/()+-]+$/.test(t)) (window.__bnMissing ||= new Set()).add(t);
+            }
         };
         const handleAttrs = (el) => {
             for (const a of ATTRS) {

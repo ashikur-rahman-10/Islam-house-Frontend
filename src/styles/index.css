@@ -237,3 +237,9 @@ img, svg, video { max-width: 100%; }
 /* date boxes: wide enough that the text never runs under the calendar icon */
 .admin-area input[type="date"] { min-width: 11.5rem; padding-inline: 0.75rem; }
 .admin-area input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 0.4rem; cursor: pointer; }
+
+/* ---------- POS: every field has a visible black title ---------- */
+.pos-card { background: #fff; border-radius: var(--radius-box, 1rem); padding: 0.875rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.pos-title { color: #000; font-weight: 800; font-size: 1.05rem; }
+.pos-label { color: #000; font-weight: 600; font-size: 0.85rem; }
+.pos-f:focus, [data-field]:focus { outline: 3px solid var(--color-primary); outline-offset: 1px; }

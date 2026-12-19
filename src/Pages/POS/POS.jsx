@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FaTrashAlt } from "react-icons/fa";
+import { FaTrashAlt, FaPlus, FaKeyboard } from "react-icons/fa";
 import toast from "react-hot-toast";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
-import BarcodeInput from "../../Components/BarcodeInput";
 import CustomerPicker from "../../Components/POS/CustomerPicker";
 import LoadingButton from "../../Components/LoadingButton";
 import { createSale, getInvoice, lookupBook, searchBooks } from "../../api/posApi";
@@ -17,7 +16,23 @@ import useFeatures from "../../Hooks/useFeatures";
 
 const METHODS = ["cash", "bank", "bkash", "rocket", "nagad"];
 const CART_KEY = "ihp_pos_cart_v1";
+const AUTO_PRINT_KEY = "ihp_pos_auto_print";
 const blankPay = () => ({ method: "cash", amount: "", transactionReference: "" });
+
+// every field has a black title above it, so the cashier always sees what a box is for
+const Field = ({ title, className = "", children }) => (
+    <label className={`flex flex-col gap-1 ${className}`}>
+        <span className="pos-label">{title}</span>
+        {children}
+    </label>
+);
+
+const Card = ({ title, children }) => (
+    <section className="pos-card space-y-3">
+        {title && <h2 className="pos-title">{title}</h2>}
+        {children}
+    </section>
+);
 
 const POS = () => {
     useDocTitle("POS");
@@ -43,10 +58,16 @@ const POS = () => {
     const [pays, setPays] = useState([blankPay()]);
     const [q, setQ] = useState("");
     const [results, setResults] = useState([]);
+    const [hi, setHi] = useState(0); // highlighted search result (arrow keys)
     const [busy, setBusy] = useState(false);
     const [saleError, setSaleError] = useState("");
     const [done, setDone] = useState(null); // { sale, token } - set ONLY after the server confirms
+    const [autoPrint, setAutoPrint] = useState(() => localStorage.getItem(AUTO_PRINT_KEY) !== "off");
     const rid = useRef(requestId()); // same id on every retry of this sale => the server never creates a second invoice
+    const searchRef = useRef(null);
+    const cartRef = useRef(null);
+    const newSaleRef = useRef(null);
+    const pendingFocus = useRef(null); // bookId whose Qty box should get the cursor once it exists
     const pub = useQuery({ queryKey: ["public-settings"], queryFn: fetchPublicSettings });
     const saved = useQuery({ queryKey: ["pos-receipt", done?.sale?.invoiceNumber], queryFn: () => getInvoice(api, done.sale.invoiceNumber), enabled: !!done });
 
@@ -59,32 +80,88 @@ const POS = () => {
         }
     }, [cart]);
 
+    // live search: a few letters are enough
     useEffect(() => {
-        if (q.length < 2) {
+        if (q.trim().length < 2) {
             setResults([]);
             return undefined;
         }
-        const t = setTimeout(() => searchBooks(api, q).then((r) => setResults(r.items)).catch(() => setResults([])), 250);
+        const t = setTimeout(
+            () =>
+                searchBooks(api, q.trim())
+                    .then((r) => {
+                        setResults(r.items);
+                        setHi(0);
+                    })
+                    .catch(() => setResults([])),
+            200
+        );
         return () => clearTimeout(t);
     }, [q, api]);
 
-    const addBook = (b) =>
+    // after a book is added the cursor jumps into its Quantity box, selected, so the cashier just types the number
+    useEffect(() => {
+        if (!pendingFocus.current) return;
+        const el = cartRef.current?.querySelector(`[data-row="${pendingFocus.current}"] [data-field="qty"]`);
+        if (el) {
+            el.focus();
+            el.select();
+            pendingFocus.current = null;
+        }
+    }, [cart]);
+
+    const focusSearch = useCallback(() => {
+        searchRef.current?.focus();
+        searchRef.current?.select();
+    }, []);
+
+    const addBook = (b) => {
+        if (b.available <= 0) {
+            toast.error(`${b.title} is out of stock`);
+            return false;
+        }
+        pendingFocus.current = b._id;
         setCart((cur) => {
-            if (b.available <= 0) {
-                toast.error(`${b.title} is out of stock`);
-                return cur;
-            }
             const f = cur.find((i) => i.bookId === b._id);
             if (f) return cur.map((i) => (i.bookId === b._id ? { ...i, quantity: Math.min(b.available, i.quantity + 1) } : i));
             return [...cur, { bookId: b._id, title: b.title, sku: b.sku, price: b.price, wholesalePrice: b.wholesalePrice ?? null, override: "", quantity: 1, discountAmount: 0, available: b.available }];
         });
+        return true;
+    };
+    const pick = (b) => {
+        if (addBook(b)) {
+            setQ("");
+            setResults([]);
+        }
+    };
     const scan = async (code) => {
         try {
-            addBook(await lookupBook(api, code));
+            if (addBook(await lookupBook(api, code))) setQ("");
         } catch (e) {
             toast.error(errMsg(e));
         }
     };
+
+    // search box keys: ↑ ↓ choose, Enter adds (or scans an exact barcode/SKU), Esc clears
+    const onSearchKey = (e) => {
+        if (e.key === "ArrowDown" && results.length) {
+            e.preventDefault();
+            setHi((h) => (h + 1) % results.length);
+        } else if (e.key === "ArrowUp" && results.length) {
+            e.preventDefault();
+            setHi((h) => (h - 1 + results.length) % results.length);
+        } else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            if (results.length) pick(results[hi] || results[0]);
+            else if (q.trim()) scan(q.trim());
+        } else if (e.key === "Escape") {
+            setQ("");
+            setResults([]);
+        }
+    };
+    useEffect(() => {
+        document.getElementById(`pos-res-${hi}`)?.scrollIntoView({ block: "nearest" });
+    }, [hi]);
 
     // price shown = typed override, else the chosen price list. The server recomputes it and is the only authority.
     const unit = (i) => (i.override !== "" && i.override != null ? Number(i.override) : priceList === "wholesale" ? i.wholesalePrice : i.price);
@@ -97,14 +174,36 @@ const POS = () => {
     const lineDiscTotalC = cart.reduce((sum, i) => sum + lineDiscC(i), 0);
     const orderDiscC = orderMode === "percent" ? Math.round(((subtotalC - lineDiscTotalC) * (Number(orderDiscount) || 0)) / 100) : cents(orderDiscount);
     const subtotal = subtotalC / 100;
-    const lineDisc = lineDiscTotalC / 100;
-    const orderDiscValue = orderDiscC / 100;
     const total = Math.max(0, subtotalC - lineDiscTotalC - orderDiscC) / 100;
     const paid = pays.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const due = (cents(total) - cents(paid)) / 100;
     const walkIn = !who.customer;
     const blocked = busy || !cart.length || due < 0 || (due > 0 && walkIn) || missingWholesale;
     const hint = due > 0 && walkIn ? "Choose a registered customer to leave an amount due." : due < 0 ? "Payments are more than the total." : "";
+
+    const updateRow = (id, patch) => setCart((cur) => cur.map((x) => (x.bookId === id ? { ...x, ...patch } : x)));
+    const removeRow = (id) => {
+        setCart((cur) => cur.filter((x) => x.bookId !== id));
+        focusSearch();
+    };
+    const updatePay = (n, patch) => setPays((cur) => cur.map((x, k) => (k === n ? { ...x, ...patch } : x)));
+
+    // Enter inside a cart row = next box of the same row; after the last box = back to search (add another book)
+    const onRowKey = (e, id) => {
+        if (e.key === "Delete" && e.ctrlKey) {
+            e.preventDefault();
+            removeRow(id);
+            return;
+        }
+        if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        const fields = [...cartRef.current.querySelectorAll(`[data-row="${id}"] .pos-f`)];
+        const next = fields[fields.indexOf(e.currentTarget) + 1];
+        if (next) {
+            next.focus();
+            next.select?.();
+        } else focusSearch();
+    };
 
     const finish = async () => {
         if (blocked) return;
@@ -123,11 +222,13 @@ const POS = () => {
                 })),
                 ...(Number(orderDiscount) > 0 && (orderMode === "percent" ? { orderDiscountPercent: Number(orderDiscount) } : { orderDiscount: Number(orderDiscount) })),
                 ...(who.customer && { customerId: who.customer._id, ...(who.addressIndex !== undefined && { addressIndex: who.addressIndex }) }),
-                payments: pays.filter((p) => Number(p.amount) > 0).map((p) => ({
-                    method: p.method,
-                    amount: Number(p.amount),
-                    ...(p.transactionReference && { transactionReference: p.transactionReference }),
-                })),
+                payments: pays
+                    .filter((p) => Number(p.amount) > 0)
+                    .map((p) => ({
+                        method: p.method,
+                        amount: Number(p.amount),
+                        ...(p.transactionReference && { transactionReference: p.transactionReference }),
+                    })),
             };
             const r = await createSale(api, body);
             sessionStorage.removeItem(CART_KEY);
@@ -142,7 +243,7 @@ const POS = () => {
         }
     };
 
-    const reset = () => {
+    const reset = useCallback(() => {
         setCart([]);
         setPriceList("retail");
         setSource("shop");
@@ -151,16 +252,72 @@ const POS = () => {
         setPays([blankPay()]);
         setDone(null);
         setSaleError("");
+        setQ("");
         rid.current = requestId();
+    }, []);
+
+    // the search box gets the cursor whenever a fresh sale starts
+    useEffect(() => {
+        if (!done) focusSearch();
+    }, [done, focusSearch]);
+
+    // shortcuts that work everywhere: F2 search · Ctrl+Enter complete sale
+    const finishRef = useRef(finish);
+    finishRef.current = finish;
+    useEffect(() => {
+        if (done) return undefined;
+        const onKey = (e) => {
+            if (e.key === "F2") {
+                e.preventDefault();
+                focusSearch();
+            } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                finishRef.current();
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [done, focusSearch]);
+
+    // after a sale: Enter (on the button) or N = new sale, P = print again
+    useEffect(() => {
+        if (!done) return undefined;
+        newSaleRef.current?.focus();
+        const onKey = (e) => {
+            if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+            if (e.key.toLowerCase() === "n") reset();
+            else if (e.key.toLowerCase() === "p") window.print();
+        };
+        window.addEventListener("keydown", onKey);
+        const onAfter = () => newSaleRef.current?.focus();
+        window.addEventListener("afterprint", onAfter);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            window.removeEventListener("afterprint", onAfter);
+        };
+    }, [done, reset]);
+
+    const toggleAutoPrint = (on) => {
+        setAutoPrint(on);
+        try {
+            localStorage.setItem(AUTO_PRINT_KEY, on ? "on" : "off");
+        } catch {
+            /* storage unavailable */
+        }
     };
 
     if (done) {
+        const ready = !!saved.data || saved.isError; // wait for the full invoice (payments, QR) before the print window opens
         return (
-            <div className="p-3 md:p-4 space-y-3">
+            <div className="p-3 md:p-4 space-y-3 text-black" data-theme="light">
                 <div className="no-print flex flex-col sm:flex-row gap-2 sm:items-center">
                     <div className="alert alert-success flex-1">Invoice {done.sale.invoiceNumber} created</div>
-                    <button className="btn btn-primary" onClick={reset}>
-                        New sale
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" className="checkbox checkbox-sm" checked={autoPrint} onChange={(e) => toggleAutoPrint(e.target.checked)} />
+                        <span className="pos-label">Print automatically after save</span>
+                    </label>
+                    <button ref={newSaleRef} className="btn btn-primary" onClick={reset}>
+                        New sale (N)
                     </button>
                 </div>
                 <div className="overflow-x-auto">
@@ -169,96 +326,160 @@ const POS = () => {
                         data={saved.data || { invoice: done.sale, payments: [], company: pub.data?.company || {}, currency: pub.data?.currency || "BDT", invoiceSettings: pub.data?.invoice || {}, catalog: { itemName: L.item } }}
                         token={done.token}
                         api={api}
+                        autoPrint={autoPrint && ready}
                     />
                 </div>
             </div>
         );
     }
 
-    return (
-        <div className="grid lg:grid-cols-3 gap-4 p-3 md:p-4 pb-28 lg:pb-4">
-            <div className="lg:col-span-2 space-y-3 min-w-0">
-                <BarcodeInput onScan={scan} />
-                <div className="relative">
-                    <input className="input input-bordered w-full" placeholder={catalog.preset === "books" ? "…or search: title (Bangla / English / Banglish), author, SKU, ISBN" : `…or search by name, ${L.code}, SKU`} aria-label="Search books" value={q} onChange={(e) => setQ(e.target.value)} />
-                    {results.length > 0 && (
-                        <ul className="menu bg-base-100 shadow rounded-box absolute z-10 w-full max-h-72 overflow-auto">
-                            {results.map((b) => (
-                                <li key={b._id}>
-                                    <button
-                                        type="button"
-                                        className="flex flex-wrap justify-between gap-1"
-                                        onClick={() => {
-                                            addBook(b);
-                                            setQ("");
-                                            setResults([]);
-                                        }}
-                                    >
-                                        <span className="text-left">{b.title} <span className="opacity-60">{b.sku}</span></span>
-                                        <span>{money(b.price)} · stock {b.available}</span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
+    const resultsOpen = results.length > 0 && q.trim().length >= 2;
 
-                <div className="space-y-2">
-                    {cart.map((i) => (
-                        <div key={i.bookId} className="bg-base-100 rounded-box p-3 shadow-sm">
-                            <div className="flex justify-between gap-2">
-                                <div className="min-w-0">
-                                    <div className="font-medium break-words">{i.title}</div>
-                                    <div className="text-xs opacity-60">{i.sku} · {unit(i) == null ? "no wholesale price" : money(unit(i))}</div>
-                                </div>
-                                <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${i.title}`} onClick={() => setCart(cart.filter((x) => x.bookId !== i.bookId))}>
-                                    <FaTrashAlt />
-                                </button>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-3 mt-2 text-sm">
-                                <label className="flex items-center gap-1">
-                                    Qty
-                                    <input type="number" min="1" max={i.available} className="input input-bordered input-sm w-20" value={i.quantity}
-                                        onChange={(e) => setCart(cart.map((x) => (x.bookId === i.bookId ? { ...x, quantity: Math.max(1, Math.min(i.available, Number(e.target.value) || 1)) } : x)))} />
-                                </label>
-                                {canOverride && (
-                                    <label className="flex items-center gap-1">
-                                        Price
-                                        <input type="number" min="0" className="input input-bordered input-sm w-24" placeholder="change" value={i.override}
-                                            onChange={(e) => setCart(cart.map((x) => (x.bookId === i.bookId ? { ...x, override: e.target.value } : x)))} />
-                                    </label>
-                                )}
-                                {canDiscount && (
-                                    <label className="flex items-center gap-1">
-                                        Discount
-                                        <input type="number" min="0" className="input input-bordered input-sm w-20" value={i.discountAmount}
-                                            onChange={(e) => setCart(cart.map((x) => (x.bookId === i.bookId ? { ...x, discountAmount: e.target.value } : x)))} />
-                                        <select className="select select-bordered select-sm" aria-label="Discount type" value={i.discountMode || "amount"}
-                                            onChange={(e) => setCart(cart.map((x) => (x.bookId === i.bookId ? { ...x, discountMode: e.target.value } : x)))}>
-                                            <option value="amount">৳</option>
-                                            <option value="percent">%</option>
-                                        </select>
-                                    </label>
-                                )}
-                                <span className="ml-auto font-semibold">{money((unit(i) || 0) * i.quantity - lineDiscOf(i))}</span>
-                            </div>
+    return (
+        <div className="grid lg:grid-cols-3 gap-4 p-3 md:p-4 pb-28 lg:pb-4 text-black" data-theme="light">
+            <div className="lg:col-span-2 space-y-3 min-w-0">
+                <Card title={`1. Add ${L.itemLower}`}>
+                    <Field title={catalog.preset === "books" ? "Search: title (Bangla / English / Banglish), author, SKU, ISBN, barcode" : `Search by name, ${L.code}, SKU or barcode`}>
+                        <div className="relative">
+                            <input
+                                ref={searchRef}
+                                className="input input-bordered w-full"
+                                placeholder="Type 2-3 letters, ↑ ↓ to choose, Enter to add"
+                                autoComplete="off"
+                                role="combobox"
+                                aria-expanded={resultsOpen}
+                                aria-controls="pos-results"
+                                value={q}
+                                onChange={(e) => setQ(e.target.value)}
+                                onKeyDown={onSearchKey}
+                            />
+                            {resultsOpen && (
+                                <ul id="pos-results" role="listbox" className="absolute z-10 w-full max-h-80 overflow-auto bg-white border border-base-300 shadow-lg rounded-box mt-1 p-1">
+                                    {results.map((b, n) => (
+                                        <li
+                                            key={b._id}
+                                            id={`pos-res-${n}`}
+                                            role="option"
+                                            aria-selected={n === hi}
+                                            onMouseEnter={() => setHi(n)}
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                pick(b);
+                                            }}
+                                            className={`flex flex-wrap justify-between gap-1 px-3 py-2 rounded-md cursor-pointer ${n === hi ? "bg-primary text-primary-content" : ""} ${b.available <= 0 ? "opacity-50" : ""}`}
+                                        >
+                                            <span className="text-left">
+                                                {b.title} <span className="opacity-70 text-xs">{b.sku}</span>
+                                            </span>
+                                            <span className="text-sm">
+                                                {money(b.price)} · stock {b.available}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </div>
-                    ))}
-                    {!cart.length && <div className="text-center opacity-60 py-8 bg-base-100 rounded-box">Scan or search a {L.itemLower} to start</div>}
-                </div>
+                    </Field>
+                    <p className="text-xs flex items-center gap-1 text-black/70">
+                        <FaKeyboard /> F2 search · ↑↓ choose · Enter add · Tab next box · Enter on last box = search next · Ctrl+Enter complete sale
+                    </p>
+                </Card>
+
+                <Card title={`2. ${L.item}s in this sale`}>
+                    <div className="space-y-2" ref={cartRef}>
+                        {cart.map((i, idx) => (
+                            <div key={i.bookId} data-row={i.bookId} className="bg-base-200 rounded-box p-3">
+                                <div className="flex justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <div className="font-semibold break-words">
+                                            {idx + 1}. {i.title}
+                                        </div>
+                                        <div className="text-xs text-black/70">
+                                            {i.sku} · Price: {unit(i) == null ? "no wholesale price" : money(unit(i))} · In stock: {i.available}
+                                        </div>
+                                    </div>
+                                    <button type="button" tabIndex={-1} className="btn btn-ghost btn-sm" aria-label={`Remove ${i.title}`} title="Remove (Ctrl+Delete)" onClick={() => removeRow(i.bookId)}>
+                                        <FaTrashAlt />
+                                    </button>
+                                </div>
+                                <div className="flex flex-wrap items-end gap-3 mt-2">
+                                    <Field title="Quantity">
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max={i.available}
+                                            data-field="qty"
+                                            className="pos-f input input-bordered input-sm w-24"
+                                            value={i.quantity}
+                                            onKeyDown={(e) => onRowKey(e, i.bookId)}
+                                            onFocus={(e) => e.target.select()}
+                                            onChange={(e) => updateRow(i.bookId, { quantity: Math.max(1, Math.min(i.available, Number(e.target.value) || 1)) })}
+                                        />
+                                    </Field>
+                                    {canOverride && (
+                                        <Field title="Price (change)">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                className="pos-f input input-bordered input-sm w-28"
+                                                placeholder={String(unit(i) ?? "")}
+                                                value={i.override}
+                                                onKeyDown={(e) => onRowKey(e, i.bookId)}
+                                                onFocus={(e) => e.target.select()}
+                                                onChange={(e) => updateRow(i.bookId, { override: e.target.value })}
+                                            />
+                                        </Field>
+                                    )}
+                                    {canDiscount && (
+                                        <>
+                                            <Field title="Discount">
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    className="pos-f input input-bordered input-sm w-24"
+                                                    value={i.discountAmount}
+                                                    onKeyDown={(e) => onRowKey(e, i.bookId)}
+                                                    onFocus={(e) => e.target.select()}
+                                                    onChange={(e) => updateRow(i.bookId, { discountAmount: e.target.value })}
+                                                />
+                                            </Field>
+                                            <Field title="Discount type">
+                                                <select className="pos-f select select-bordered select-sm" value={i.discountMode || "amount"} onKeyDown={(e) => onRowKey(e, i.bookId)} onChange={(e) => updateRow(i.bookId, { discountMode: e.target.value })}>
+                                                    <option value="amount">৳ Taka</option>
+                                                    <option value="percent">% Percent</option>
+                                                </select>
+                                            </Field>
+                                        </>
+                                    )}
+                                    <div className="ml-auto text-right">
+                                        <div className="pos-label">Line total</div>
+                                        <div className="font-bold text-lg">{money((unit(i) || 0) * i.quantity - lineDiscOf(i))}</div>
+                                    </div>
+                                </div>
+                                {idx === cart.length - 1 && (
+                                    <button type="button" className="btn btn-sm btn-outline mt-3" onClick={focusSearch}>
+                                        <FaPlus /> Add another {L.itemLower} (F2)
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                        {!cart.length && <div className="text-center text-black/70 py-8 bg-base-200 rounded-box">Search above (or scan a barcode) to add the first {L.itemLower}</div>}
+                    </div>
+                </Card>
             </div>
 
             <div className="space-y-3 min-w-0">
-                <div className="bg-base-100 p-3 rounded-box space-y-2">
-                    <div className="font-semibold">Customer</div>
+                <Card title="3. Customer">
                     <CustomerPicker value={who} onChange={setWho} />
-                </div>
+                </Card>
 
-                <div className="bg-base-100 p-3 rounded-box space-y-2">
-                    <div className="flex justify-between"><span>Subtotal</span><span>{money(subtotal)}</span></div>
-                    <label className="flex justify-between items-center gap-2">
-                        <span>Sale from</span>
-                        <select className="select select-bordered select-sm" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Where is this sale from?">
+                <Card title="4. Bill & payment">
+                    <div className="flex justify-between">
+                        <span className="pos-label">Subtotal</span>
+                        <span className="font-semibold">{money(subtotal)}</span>
+                    </div>
+                    <Field title="Sale from">
+                        <select className="select select-bordered select-sm" value={source} onChange={(e) => setSource(e.target.value)}>
                             <option value="shop">Shop counter</option>
                             <option value="facebook">Facebook</option>
                             <option value="rokomari">Rokomari</option>
@@ -266,66 +487,115 @@ const POS = () => {
                             <option value="phone">Phone call</option>
                             <option value="other">Other</option>
                         </select>
-                    </label>
+                    </Field>
                     {canWholesale && (
-                        <label className="flex justify-between items-center gap-2">
-                            <span>Price list</span>
+                        <Field title="Price list">
                             <select className="select select-bordered select-sm" value={priceList} onChange={(e) => setPriceList(e.target.value)}>
                                 <option value="retail">Retail</option>
                                 <option value="wholesale">Wholesale / reseller</option>
                             </select>
-                        </label>
+                        </Field>
                     )}
                     {missingWholesale && <p className="text-error text-xs">Some items have no wholesale price. Remove them or switch to retail.</p>}
                     {canDiscount && (
-                        <label className="flex justify-between items-center gap-2">
-                            <span>Bill discount</span>
-                            <span className="flex gap-1">
-                                <input type="number" min="0" className="input input-bordered input-sm w-24" value={orderDiscount} onChange={(e) => setOrderDiscount(e.target.value)} />
-                                <select className="select select-bordered select-sm" aria-label="Bill discount type" value={orderMode} onChange={(e) => setOrderMode(e.target.value)}>
-                                    <option value="amount">৳</option>
-                                    <option value="percent">%</option>
+                        <div className="flex gap-2 items-end">
+                            <Field title="Bill discount" className="flex-1">
+                                <input type="number" min="0" className="input input-bordered input-sm w-full" value={orderDiscount} onFocus={(e) => e.target.select()} onChange={(e) => setOrderDiscount(e.target.value)} />
+                            </Field>
+                            <Field title="Type">
+                                <select className="select select-bordered select-sm" value={orderMode} onChange={(e) => setOrderMode(e.target.value)}>
+                                    <option value="amount">৳ Taka</option>
+                                    <option value="percent">% Percent</option>
                                 </select>
-                            </span>
-                        </label>
+                            </Field>
+                        </div>
                     )}
-                    <div className="flex justify-between text-lg font-bold"><span>Total</span><span>{money(total)}</span></div>
+                    <div className="flex justify-between text-xl font-bold border-t border-base-300 pt-2">
+                        <span>Total</span>
+                        <span>{money(total)}</span>
+                    </div>
 
-                    <div className="font-semibold pt-2">Payments</div>
+                    <h3 className="pos-title pt-1">Payments</h3>
                     {pays.map((p, i) => (
-                        <div key={i} className="space-y-1 border-t pt-2">
-                            <div className="flex gap-1">
-                                <select className="select select-bordered select-sm" aria-label="Payment method" value={p.method} onChange={(e) => setPays(pays.map((x, n) => (n === i ? { ...x, method: e.target.value } : x)))}>
-                                    {METHODS.map((m) => <option key={m}>{m}</option>)}
-                                </select>
-                                <input type="number" min="0" inputMode="decimal" className="input input-bordered input-sm flex-1 min-w-0" placeholder="Amount" aria-label="Payment amount" value={p.amount} onChange={(e) => setPays(pays.map((x, n) => (n === i ? { ...x, amount: e.target.value } : x)))} />
-                                {pays.length > 1 && <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove payment" onClick={() => setPays(pays.filter((_, n) => n !== i))}>✕</button>}
+                        <div key={i} className="space-y-2 border-t border-base-300 pt-2">
+                            <div className="flex gap-2 items-end">
+                                <Field title="Method">
+                                    <select className="select select-bordered select-sm" value={p.method} onChange={(e) => updatePay(i, { method: e.target.value })}>
+                                        {METHODS.map((m) => (
+                                            <option key={m}>{m}</option>
+                                        ))}
+                                    </select>
+                                </Field>
+                                <Field title="Amount (Enter on empty = full due)" className="flex-1 min-w-0">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        inputMode="decimal"
+                                        className="input input-bordered input-sm w-full"
+                                        placeholder={due > 0 ? String(due) : "Amount"}
+                                        value={p.amount}
+                                        onFocus={(e) => e.target.select()}
+                                        onChange={(e) => updatePay(i, { amount: e.target.value })}
+                                        onKeyDown={(e) => {
+                                            if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+                                            e.preventDefault();
+                                            if (!p.amount && due > 0) updatePay(i, { amount: String(due) });
+                                            else finish();
+                                        }}
+                                    />
+                                </Field>
+                                {pays.length > 1 && (
+                                    <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove payment" onClick={() => setPays(pays.filter((_, n) => n !== i))}>
+                                        ✕
+                                    </button>
+                                )}
                             </div>
                             {p.method !== "cash" && (
                                 <>
-                                    <input className="input input-bordered input-sm w-full" placeholder="Transaction reference (required)" value={p.transactionReference} onChange={(e) => setPays(pays.map((x, n) => (n === i ? { ...x, transactionReference: e.target.value } : x)))} />
-                                    <div className="text-xs opacity-60">Non-cash payments entered by sales staff are verified by a manager.</div>
+                                    <Field title="Transaction reference (required)">
+                                        <input className="input input-bordered input-sm w-full" value={p.transactionReference} onChange={(e) => updatePay(i, { transactionReference: e.target.value })} />
+                                    </Field>
+                                    <div className="text-xs text-black/70">Non-cash payments entered by sales staff are verified by a manager.</div>
                                 </>
                             )}
                         </div>
                     ))}
-                    <button type="button" className="btn btn-sm" onClick={() => setPays([...pays, blankPay()])}>+ Split payment</button>
-                    <div className="flex justify-between"><span>Paid</span><span>{money(paid)}</span></div>
-                    <div className={`flex justify-between font-bold ${due > 0 ? "text-error" : ""}`}>
-                        <span>{due >= 0 ? "Due" : "Over-paid"}</span><span>{money(Math.abs(due))}</span>
+                    <button type="button" className="btn btn-sm" onClick={() => setPays([...pays, blankPay()])}>
+                        + Split payment
+                    </button>
+                    <div className="flex justify-between">
+                        <span className="pos-label">Paid</span>
+                        <span className="font-semibold">{money(paid)}</span>
                     </div>
-                    {hint && <div className="text-xs text-error" role="alert">{hint}</div>}
-                    {saleError && <div className="alert alert-error text-sm" role="alert">{saleError} — your cart is unchanged; you can fix it and try again.</div>}
+                    <div className={`flex justify-between font-bold ${due > 0 ? "text-error" : ""}`}>
+                        <span>{due >= 0 ? "Due" : "Over-paid"}</span>
+                        <span>{money(Math.abs(due))}</span>
+                    </div>
+                    {hint && (
+                        <div className="text-xs text-error" role="alert">
+                            {hint}
+                        </div>
+                    )}
+                    {saleError && (
+                        <div className="alert alert-error text-sm" role="alert">
+                            {saleError} — your cart is unchanged; you can fix it and try again.
+                        </div>
+                    )}
                     <LoadingButton className="btn btn-primary w-full hidden lg:flex" loading={busy} loadingText="Processing sale…" disabled={blocked} onClick={finish}>
-                        Complete sale
+                        Complete sale (Ctrl+Enter)
                     </LoadingButton>
-                </div>
+                </Card>
             </div>
 
-            <div className="lg:hidden fixed bottom-0 inset-x-0 bg-base-100 shadow-[0_-2px_8px_rgba(0,0,0,.15)] p-3 flex items-center gap-3 z-20">
+            <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white shadow-[0_-2px_8px_rgba(0,0,0,.15)] p-3 flex items-center gap-3 z-20">
                 <div className="flex-1 min-w-0">
-                    <div className="text-xs opacity-70">{cart.reduce((s, i) => s + i.quantity, 0)} items · {walkIn ? "Walk-in" : who.customer.name}</div>
-                    <div className="font-bold">{money(total)}{due > 0 && <span className="text-error text-sm"> (due {money(due)})</span>}</div>
+                    <div className="text-xs text-black/70">
+                        {cart.reduce((s, i) => s + i.quantity, 0)} items · {walkIn ? "Walk-in" : who.customer.name}
+                    </div>
+                    <div className="font-bold">
+                        {money(total)}
+                        {due > 0 && <span className="text-error text-sm"> (due {money(due)})</span>}
+                    </div>
                 </div>
                 <LoadingButton className="btn btn-primary" loading={busy} loadingText="Processing…" disabled={blocked} onClick={finish}>
                     Complete sale

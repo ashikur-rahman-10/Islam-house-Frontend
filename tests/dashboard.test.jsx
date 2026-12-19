@@ -3,9 +3,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { today } from "../src/utils/format";
 
 const payload = {
-    date: "2026-12-17", today: "2026-12-17",
+    date: today(), today: today(), // the page compares its own "today" with the server's, so the test uses the real one
     overall: [
         { id: "customerDue", label: "Customer due", value: 1933345.51, kind: "money", tone: "bad", hint: "40 customers", summary: { rows: [{ label: "Total customer due", value: 1933345.51, kind: "money" }], table: { title: "Highest due", columns: [["name", "Customer"], ["due", "Due", "money"]], rows: [{ name: "Rahim", due: 52000 }] }, link: "/admin/dues" } },
         { id: "lowStock", label: "Low stock item", value: 3, kind: "count", summary: { rows: [{ label: "Books at or below reorder level", value: 3, kind: "count" }] } },

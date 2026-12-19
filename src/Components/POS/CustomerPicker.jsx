@@ -54,8 +54,10 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
                         <FaPhoneAlt className="text-xs" /> {c.phone}
                     </div>
                     {c.addresses?.length > 1 ? (
+                        <>
+                        <span className="pos-label block mt-2">Billing address</span>
                         <select
-                            className="select select-bordered select-sm w-full mt-2"
+                            className="select select-bordered select-sm w-full"
                             aria-label="Billing address"
                             value={value.addressIndex ?? 0}
                             onChange={(e) => onChange({ ...value, addressIndex: Number(e.target.value) })}
@@ -67,6 +69,7 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
                                 </option>
                             ))}
                         </select>
+                        </>
                     ) : (
                         <div className="text-sm opacity-70">{c.primaryAddress || "No address on file"}</div>
                     )}
@@ -104,14 +107,10 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
                 </p>
             ) : (
                 <>
-                    <input
-                        className="input input-bordered w-full"
-                        inputMode="tel"
-                        placeholder="Search by mobile number (or name)"
-                        aria-label="Search customer by mobile number"
-                        value={term}
-                        onChange={(e) => setTerm(e.target.value)}
-                    />
+                    <label className="flex flex-col gap-1">
+                        <span className="pos-label">Search customer by mobile number (or name)</span>
+                        <input className="input input-bordered w-full" inputMode="tel" placeholder="01XXXXXXXXX" value={term} onChange={(e) => setTerm(e.target.value)} />
+                    </label>
                     {debounced.length > 0 && debounced.length < 3 && <p className="text-xs opacity-60">Type at least 3 digits.</p>}
                     {isFetching && <div className="skeleton h-12 w-full" aria-busy="true" />}
                     {error && <p className="text-error text-sm">{errMsg(error)}</p>}
@@ -186,18 +185,22 @@ const NewCustomerForm = ({ api, initialPhone, existing, onCreated, onCancel }) =
 
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-2 p-3 rounded-box border border-base-300">
-            <div className="font-semibold text-sm">New customer</div>
+            <div className="pos-title">New customer</div>
             {existing > 0 && <p className="text-xs opacity-70">This creates a separate record, even if the mobile number is already used.</p>}
             <div>
-                <input className="input input-bordered w-full" placeholder="Full name *" aria-label="Full name" {...register("name", { required: "Name is required", minLength: { value: 2, message: "Too short" } })} />
+                <span className="pos-label">Full name *</span>
+                <input className="input input-bordered w-full" placeholder="Full name" aria-label="Full name" {...register("name", { required: "Name is required", minLength: { value: 2, message: "Too short" } })} />
                 {errors.name && <span className="text-error text-xs">{errors.name.message}</span>}
             </div>
             <div>
-                <input className="input input-bordered w-full" inputMode="tel" placeholder="Mobile number *" aria-label="Mobile number" {...register("phone", { required: "Mobile number is required", validate: (v) => MOBILE.test(v.replace(/[\s-]/g, "")) || "Enter a valid mobile number (01XXXXXXXXX)" })} />
+                <span className="pos-label">Mobile number *</span>
+                <input className="input input-bordered w-full" inputMode="tel" placeholder="01XXXXXXXXX" aria-label="Mobile number" {...register("phone", { required: "Mobile number is required", validate: (v) => MOBILE.test(v.replace(/[\s-]/g, "")) || "Enter a valid mobile number (01XXXXXXXXX)" })} />
                 {errors.phone && <span className="text-error text-xs">{errors.phone.message}</span>}
             </div>
-            <input className="input input-bordered w-full" placeholder="Address (recommended)" aria-label="Address" {...register("address")} />
-            <input className="input input-bordered w-full" placeholder="Notes (optional)" aria-label="Notes" {...register("notes")} />
+            <span className="pos-label block">Address (recommended)</span>
+            <input className="input input-bordered w-full" placeholder="Address" aria-label="Address" {...register("address")} />
+            <span className="pos-label block">Notes (optional)</span>
+            <input className="input input-bordered w-full" placeholder="Notes" aria-label="Notes" {...register("notes")} />
             <div className="flex gap-2">
                 <LoadingButton type="submit" loading={isSubmitting} loadingText="Saving…">
                     Save & select
