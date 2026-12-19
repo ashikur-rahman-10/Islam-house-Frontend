@@ -30,7 +30,7 @@ export default function Settings() {
       currency: v.currency, timezone: v.timezone,
       invoice: { prefix: v.invoice.prefix, shopNameLanguage: v.invoice.shopNameLanguage || 'en', defaultSize: v.invoice.defaultSize, enableBarcode: !!v.invoice.enableBarcode, enableQr: !!v.invoice.enableQr },
       shipping: { insideDhaka: Number(v.shipping.insideDhaka), outsideDhaka: Number(v.shipping.outsideDhaka) },
-      ...(isSuper && { paymentMethods: Object.fromEntries(PM.map((m) => [m, !!v.paymentMethods[m]])), stock: { allowNegativeStock: !!v.stock.allowNegativeStock } }),
+      ...(isSuper && { paymentMethods: Object.fromEntries(PM.map((m) => [m, !!v.paymentMethods[m]])), stock: { allowNegativeStock: !!v.stock.allowNegativeStock }, pos: { allowPriceChange: !!v.pos?.allowPriceChange } }),
     };
     if (await act(() => api.patch('/settings', body).then((r) => r.data), 'Settings saved')) { qc.invalidateQueries({ queryKey: ['settings'] }); qc.invalidateQueries({ queryKey: ['public-settings'] }); }
   };
@@ -65,6 +65,7 @@ export default function Settings() {
         <div className="md:col-span-2"><div className="font-semibold mb-1">Payment methods {!isSuper && <span className="text-xs opacity-60">(Super Admin only)</span>}</div>
           <div className="flex flex-wrap gap-4">{PM.map((m) => <label key={m} className="label cursor-pointer gap-2"><input type="checkbox" className="checkbox checkbox-sm" disabled={!isSuper} {...register(`paymentMethods.${m}`)} />{m}</label>)}</div></div>
         <label className="label cursor-pointer gap-2 justify-start md:col-span-2"><input type="checkbox" className="checkbox" disabled={!isSuper} {...register('stock.allowNegativeStock')} />Allow negative stock (not recommended) {!isSuper && <span className="text-xs opacity-60">(Super Admin only)</span>}</label>
+        <label className="label cursor-pointer gap-2 justify-start md:col-span-2"><input type="checkbox" className="checkbox" disabled={!isSuper} {...register('pos.allowPriceChange')} />Allow changing a price on a POS sale (when off, the POS shows only the set price) {!isSuper && <span className="text-xs opacity-60">(Super Admin only)</span>}</label>
         {editable && <div className="md:col-span-2"><button className="btn btn-primary" disabled={isSubmitting}>Save settings</button></div>}
       </form>
       {tab === 'general' && <PaymentAccountsSettings settings={data} canEdit={isSuper} />}

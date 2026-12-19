@@ -4,6 +4,7 @@ import { FaTrashAlt, FaPlus, FaKeyboard } from "react-icons/fa";
 import toast from "react-hot-toast";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import CustomerPicker from "../../Components/POS/CustomerPicker";
+import KeySelect from "../../Components/POS/KeySelect";
 import LoadingButton from "../../Components/LoadingButton";
 import { createSale, getInvoice, lookupBook, searchBooks } from "../../api/posApi";
 import { InvoicePrint } from "../../Components/InvoicePrint";
@@ -17,6 +18,11 @@ import useFeatures from "../../Hooks/useFeatures";
 const METHODS = ["cash", "bank", "bkash", "rocket", "nagad"];
 const CART_KEY = "ihp_pos_cart_v1";
 const AUTO_PRINT_KEY = "ihp_pos_auto_print";
+const MODES = [
+    { value: "amount", label: "৳ Taka" },
+    { value: "percent", label: "% Percent" },
+];
+const METHOD_OPTIONS = METHODS.map((m) => ({ value: m, label: m }));
 const blankPay = () => ({ method: "cash", amount: "", transactionReference: "" });
 
 // every field has a black title above it, so the cashier always sees what a box is for
@@ -69,6 +75,8 @@ const POS = () => {
     const newSaleRef = useRef(null);
     const pendingFocus = useRef(null); // bookId whose Qty box should get the cursor once it exists
     const pub = useQuery({ queryKey: ["public-settings"], queryFn: fetchPublicSettings });
+    // the price box shows only when Settings allows it AND this person may change prices; otherwise only the set price is used
+    const showPrice = canOverride && pub.data?.pos?.allowPriceChange === true;
     const saved = useQuery({ queryKey: ["pos-receipt", done?.sale?.invoiceNumber], queryFn: () => getInvoice(api, done.sale.invoiceNumber), enabled: !!done });
 
     // the cart survives a refresh and a rejected sale
@@ -164,8 +172,8 @@ const POS = () => {
     }, [hi]);
 
     // price shown = typed override, else the chosen price list. The server recomputes it and is the only authority.
-    const unit = (i) => (i.override !== "" && i.override != null ? Number(i.override) : priceList === "wholesale" ? i.wholesalePrice : i.price);
-    const missingWholesale = priceList === "wholesale" && cart.some((i) => (i.override === "" || i.override == null) && i.wholesalePrice == null);
+    const unit = (i) => (showPrice && i.override !== "" && i.override != null ? Number(i.override) : priceList === "wholesale" ? i.wholesalePrice : i.price);
+    const missingWholesale = priceList === "wholesale" && cart.some((i) => (!showPrice || i.override === "" || i.override == null) && i.wholesalePrice == null);
     // all money here is worked out in whole paisa, exactly like the server, so the screen and the invoice always agree to the paisa
     const cents = (n) => Math.round((Number(n) || 0) * 100);
     const subtotalC = useMemo(() => cart.reduce((sum, i) => sum + cents(unit(i)) * i.quantity, 0), [cart, priceList]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -189,6 +197,14 @@ const POS = () => {
     const updatePay = (n, patch) => setPays((cur) => cur.map((x, k) => (k === n ? { ...x, ...patch } : x)));
 
     // Enter inside a cart row = next box of the same row; after the last box = back to search (add another book)
+    const nextInRow = (id, el) => {
+        const fields = [...cartRef.current.querySelectorAll(`[data-row="${id}"] .pos-f`)];
+        const next = fields[fields.indexOf(el) + 1];
+        if (next) {
+            next.focus();
+            next.select?.();
+        } else focusSearch();
+    };
     const onRowKey = (e, id) => {
         if (e.key === "Delete" && e.ctrlKey) {
             e.preventDefault();
@@ -197,12 +213,7 @@ const POS = () => {
         }
         if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
-        const fields = [...cartRef.current.querySelectorAll(`[data-row="${id}"] .pos-f`)];
-        const next = fields[fields.indexOf(e.currentTarget) + 1];
-        if (next) {
-            next.focus();
-            next.select?.();
-        } else focusSearch();
+        nextInRow(id, e.currentTarget);
     };
 
     const finish = async () => {
@@ -217,7 +228,7 @@ const POS = () => {
                 items: cart.map((i) => ({
                     bookId: i.bookId,
                     quantity: i.quantity,
-                    ...(canOverride && i.override !== "" && i.override != null && { unitPriceOverride: Number(i.override) }),
+                    ...(showPrice && i.override !== "" && i.override != null && { unitPriceOverride: Number(i.override) }),
                     ...(i.discountMode === "percent" ? { discountPercent: Number(i.discountAmount) || 0 } : { discountAmount: Number(i.discountAmount) || 0 }),
                 })),
                 ...(Number(orderDiscount) > 0 && (orderMode === "percent" ? { orderDiscountPercent: Number(orderDiscount) } : { orderDiscount: Number(orderDiscount) })),
@@ -243,6 +254,16 @@ const POS = () => {
         }
     };
 
+    // Enter / Ctrl+Enter: if the sale cannot be saved yet, say why instead of doing nothing
+    const tryFinish = () => {
+        if (busy) return;
+        if (blocked) {
+            toast.error(hint || (!cart.length ? `Add a ${L.itemLower} first` : missingWholesale ? "Some items have no wholesale price" : "Check the payment"));
+            return;
+        }
+        finish();
+    };
+
     const reset = useCallback(() => {
         setCart([]);
         setPriceList("retail");
@@ -262,14 +283,22 @@ const POS = () => {
     }, [done, focusSearch]);
 
     // shortcuts that work everywhere: F2 search · Ctrl+Enter complete sale
-    const finishRef = useRef(finish);
-    finishRef.current = finish;
+    const finishRef = useRef(null);
+    useEffect(() => {
+        finishRef.current = tryFinish;
+    });
     useEffect(() => {
         if (done) return undefined;
         const onKey = (e) => {
             if (e.key === "F2") {
                 e.preventDefault();
                 focusSearch();
+            } else if (e.key === "F3") {
+                e.preventDefault();
+                window.dispatchEvent(new Event("pos:focus-customer"));
+            } else if (e.key === "F4") {
+                e.preventDefault();
+                document.getElementById("pos-pay-method-0")?.focus();
             } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 finishRef.current();
@@ -381,7 +410,7 @@ const POS = () => {
                         </div>
                     </Field>
                     <p className="text-xs flex items-center gap-1 text-black/70">
-                        <FaKeyboard /> F2 search · ↑↓ choose · Enter add · Tab next box · Enter on last box = search next · Ctrl+Enter complete sale
+                        <FaKeyboard /> F2 search · F3 customer · F4 payment · ↑↓ choose · Enter add / next · Tab next box · Ctrl+Enter save sale
                     </p>
                 </Card>
 
@@ -416,7 +445,7 @@ const POS = () => {
                                             onChange={(e) => updateRow(i.bookId, { quantity: Math.max(1, Math.min(i.available, Number(e.target.value) || 1)) })}
                                         />
                                     </Field>
-                                    {canOverride && (
+                                    {showPrice && (
                                         <Field title="Price (change)">
                                             <input
                                                 type="number"
@@ -444,10 +473,7 @@ const POS = () => {
                                                 />
                                             </Field>
                                             <Field title="Discount type">
-                                                <select className="pos-f select select-bordered select-sm" value={i.discountMode || "amount"} onKeyDown={(e) => onRowKey(e, i.bookId)} onChange={(e) => updateRow(i.bookId, { discountMode: e.target.value })}>
-                                                    <option value="amount">৳ Taka</option>
-                                                    <option value="percent">% Percent</option>
-                                                </select>
+                                                <KeySelect className="pos-f" ariaLabel="Discount type" options={MODES} value={i.discountMode || "amount"} onChange={(v) => updateRow(i.bookId, { discountMode: v })} onNext={(el) => nextInRow(i.bookId, el)} />
                                             </Field>
                                         </>
                                     )}
@@ -470,7 +496,7 @@ const POS = () => {
 
             <div className="space-y-3 min-w-0">
                 <Card title="3. Customer">
-                    <CustomerPicker value={who} onChange={setWho} />
+                    <CustomerPicker value={who} onChange={setWho} onPicked={() => setTimeout(() => document.getElementById("pos-pay-method-0")?.focus(), 60)} />
                 </Card>
 
                 <Card title="4. Bill & payment">
@@ -503,10 +529,7 @@ const POS = () => {
                                 <input type="number" min="0" className="input input-bordered input-sm w-full" value={orderDiscount} onFocus={(e) => e.target.select()} onChange={(e) => setOrderDiscount(e.target.value)} />
                             </Field>
                             <Field title="Type">
-                                <select className="select select-bordered select-sm" value={orderMode} onChange={(e) => setOrderMode(e.target.value)}>
-                                    <option value="amount">৳ Taka</option>
-                                    <option value="percent">% Percent</option>
-                                </select>
+                                <KeySelect ariaLabel="Bill discount type" options={MODES} value={orderMode} onChange={setOrderMode} onNext={() => document.getElementById("pos-pay-method-0")?.focus()} />
                             </Field>
                         </div>
                     )}
@@ -520,14 +543,11 @@ const POS = () => {
                         <div key={i} className="space-y-2 border-t border-base-300 pt-2">
                             <div className="flex gap-2 items-end">
                                 <Field title="Method">
-                                    <select className="select select-bordered select-sm" value={p.method} onChange={(e) => updatePay(i, { method: e.target.value })}>
-                                        {METHODS.map((m) => (
-                                            <option key={m}>{m}</option>
-                                        ))}
-                                    </select>
+                                    <KeySelect id={`pos-pay-method-${i}`} ariaLabel="Payment method" options={METHOD_OPTIONS} value={p.method} onChange={(v) => updatePay(i, { method: v })} onNext={() => document.getElementById(`pos-pay-amount-${i}`)?.focus()} />
                                 </Field>
-                                <Field title="Amount (Enter on empty = full due)" className="flex-1 min-w-0">
+                                <Field title="Amount received" className="flex-1 min-w-0">
                                     <input
+                                        id={`pos-pay-amount-${i}`}
                                         type="number"
                                         min="0"
                                         inputMode="decimal"
@@ -539,8 +559,8 @@ const POS = () => {
                                         onKeyDown={(e) => {
                                             if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
                                             e.preventDefault();
-                                            if (!p.amount && due > 0) updatePay(i, { amount: String(due) });
-                                            else finish();
+                                            if (p.amount === "" && due > 0) updatePay(i, { amount: String(due) }); // empty + Enter = the full amount
+                                            else tryFinish(); // a typed number (0 = leave it all due) + Enter = save the sale
                                         }}
                                     />
                                 </Field>
@@ -560,6 +580,7 @@ const POS = () => {
                             )}
                         </div>
                     ))}
+                    <p className="text-xs text-black/70">Amount box: Enter on empty = full amount received · type 0 + Enter = leave the whole bill as due (registered customer only)</p>
                     <button type="button" className="btn btn-sm" onClick={() => setPays([...pays, blankPay()])}>
                         + Split payment
                     </button>

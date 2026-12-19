@@ -7,6 +7,7 @@ import { createReturn, getInvoice, settle } from '../../api/posApi';
 import { InvoicePrint } from '../../Components/InvoicePrint';
 import { Badge, DataTable, ErrorBox, Spinner, act, useDocTitle } from '../../Components/Ui';
 import CustomerPicker from '../../Components/POS/CustomerPicker';
+import InvoiceEditor from '../../Components/InvoiceEditor';
 import LoadingButton from '../../Components/LoadingButton';
 import { date, dateTime, money, requestId } from '../../utils/format';
 
@@ -22,6 +23,7 @@ export default function InvoiceView() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['invoice', number], queryFn: () => getInvoice(api, number) });
   const [amount, setAmount] = useState(''); const [method, setMethod] = useState('cash'); const [ref, setRef] = useState('');
   const [rets, setRets] = useState({}); const [refundMethod, setRefundMethod] = useState('cash');
+  const [editing, setEditing] = useState(false);
   const [assign, setAssign] = useState(false); const [pick, setPick] = useState({ customer: null }); const [assignReason, setAssignReason] = useState(''); const [assigning, setAssigning] = useState(false);
   if (isLoading) return <Spinner />;
   if (error) return <ErrorBox error={error} retry={refetch} />;
@@ -41,7 +43,12 @@ export default function InvoiceView() {
   return (
     <div className="p-4 space-y-4">
       <div className="no-print flex flex-wrap items-center gap-2"><Link to="/admin/invoices" className="btn btn-sm">← Selling Invoice</Link>
-        <Badge status={inv.paymentStatus} /> <span>Due {money(inv.dueAmount)}</span></div>
+        <Badge status={inv.paymentStatus} /> <span>Due {money(inv.dueAmount)}</span>
+        {data.edit?.allowed && <button className="btn btn-sm btn-warning" onClick={() => setEditing(true)}>Edit invoice</button>}
+        {data.edit?.allowed && data.edit.until && <span className="text-xs opacity-70">You can edit until {dateTime(data.edit.until)}</span>}
+        {data.edit && !data.edit.allowed && data.edit.note && <span className="text-xs opacity-70">{data.edit.note}</span>}
+        {inv.editCount > 0 && <span className="badge badge-outline">Edited {inv.editCount}× · last {dateTime(inv.editedAt)}</span>}</div>
+      {editing && <InvoiceEditor invoice={inv} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}
 
       {inv.dueAmount > 0 && can('payments.collect', 'payments.collectOwn') && (
         <div className="no-print bg-base-100 p-3 rounded-box flex flex-wrap gap-2 items-end">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { FaPhoneAlt, FaUserPlus, FaUserSlash, FaSearch } from "react-icons/fa";
@@ -10,13 +10,34 @@ import { errMsg } from "../../utils/format";
 const MOBILE = /^(\+?88)?0?1\d{9}$/;
 
 // value = { customer: null | {...}, addressIndex?: number }  -> null customer means Walk-in
-const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
+const CustomerPicker = ({ value, onChange, allowWalkIn = true, onPicked }) => {
     const api = useAxiosSecure();
     const [mode, setMode] = useState(value.customer ? "registered" : allowWalkIn ? "walkin" : "registered");
     const [term, setTerm] = useState("");
     const [debounced, setDebounced] = useState("");
     const [page, setPage] = useState(1);
     const [adding, setAdding] = useState(false);
+    const [hi, setHi] = useState(0); // highlighted result (arrow keys); the last row is "add new customer"
+    const inputRef = useRef(null);
+    const wantFocus = useRef(false);
+
+    // F3 in the POS: jump here, ready to type a mobile number
+    useEffect(() => {
+        const go = () => {
+            wantFocus.current = true;
+            setMode("registered");
+            if (value.customer) onChange({ customer: null });
+            setTimeout(() => {
+                if (inputRef.current) {
+                    inputRef.current.focus();
+                    inputRef.current.select();
+                    wantFocus.current = false;
+                }
+            }, 30);
+        };
+        window.addEventListener("pos:focus-customer", go);
+        return () => window.removeEventListener("pos:focus-customer", go);
+    });
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -33,10 +54,40 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
         placeholderData: (previous) => previous,
     });
 
+    useEffect(() => {
+        setHi(0);
+    }, [data]);
+
+    const onTermKey = (e) => {
+        const n = (data?.items?.length || 0) + 1; // results + "add new customer"
+        if (debounced.length < 3 || !data) {
+            if (e.key === "Escape") {
+                toWalkIn();
+                onPicked?.();
+            }
+            return;
+        }
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setHi((h) => (h + 1) % n);
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setHi((h) => (h - 1 + n) % n);
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (hi < data.items.length) select(data.items[hi]);
+            else setAdding(true);
+        } else if (e.key === "Escape") {
+            toWalkIn();
+            onPicked?.();
+        }
+    };
+
     const select = (customer) => {
         const def = customer.addresses?.findIndex((a) => a.isDefault);
         onChange({ customer, addressIndex: customer.addresses?.length ? (def >= 0 ? def : 0) : undefined });
         setAdding(false);
+        onPicked?.();
     };
     const toWalkIn = () => {
         setMode("walkin");
@@ -109,9 +160,10 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
                 <>
                     <label className="flex flex-col gap-1">
                         <span className="pos-label">Search customer by mobile number (or name)</span>
-                        <input className="input input-bordered w-full" inputMode="tel" placeholder="01XXXXXXXXX" value={term} onChange={(e) => setTerm(e.target.value)} />
+                        <input id="pos-customer-search" ref={inputRef} className="input input-bordered w-full" inputMode="tel" placeholder="01XXXXXXXXX" autoComplete="off" value={term} onChange={(e) => setTerm(e.target.value)} onKeyDown={onTermKey} />
                     </label>
                     {debounced.length > 0 && debounced.length < 3 && <p className="text-xs opacity-60">Type at least 3 digits.</p>}
+                    <p className="text-xs text-black/70">↑ ↓ choose · Enter select · Esc = walk-in customer</p>
                     {isFetching && <div className="skeleton h-12 w-full" aria-busy="true" />}
                     {error && <p className="text-error text-sm">{errMsg(error)}</p>}
 
@@ -122,8 +174,8 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
                                     {data.total} customers match. Pick the right one — nothing is selected automatically.
                                 </div>
                             )}
-                            {data.items.map((c) => (
-                                <div key={c._id} className="flex items-center gap-2 p-2 rounded-box bg-base-200">
+                            {data.items.map((c, n) => (
+                                <div key={c._id} className={`flex items-center gap-2 p-2 rounded-box ${n === hi ? "bg-primary/15 ring-2 ring-primary" : "bg-base-200"}`} aria-selected={n === hi} onMouseEnter={() => setHi(n)}>
                                     <div className="min-w-0 flex-1 text-sm">
                                         <div className="font-medium truncate">{c.name}</div>
                                         <div className="opacity-70">{c.phone}</div>
@@ -152,7 +204,7 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true }) => {
                     )}
 
                     {!adding && (
-                        <button type="button" className="btn btn-outline btn-sm w-full" onClick={() => setAdding(true)}>
+                        <button type="button" className={`btn btn-outline btn-sm w-full ${data && hi === data.items.length ? "ring-2 ring-primary" : ""}`} onClick={() => setAdding(true)}>
                             <FaUserPlus />
                             {data?.total > 0 ? "Different person — add another customer" : "Add new customer"}
                         </button>
@@ -168,8 +220,12 @@ const NewCustomerForm = ({ api, initialPhone, existing, onCreated, onCancel }) =
     const {
         register,
         handleSubmit,
+        setFocus,
         formState: { errors, isSubmitting },
     } = useForm({ defaultValues: { name: "", phone: initialPhone, address: "", notes: "" } });
+    useEffect(() => {
+        setFocus("name");
+    }, [setFocus]);
 
     // the form keeps its values when the server rejects the request, so nothing has to be retyped
     const onSubmit = async (v) => {

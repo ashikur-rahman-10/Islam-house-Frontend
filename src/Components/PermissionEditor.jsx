@@ -17,6 +17,7 @@ const PermissionEditor = ({ employee, onClose, onSaved }) => {
     const [selected, setSelected] = useState(() => new Set(initial));
     const [templateId, setTemplateId] = useState(employee.templateId || "");
     const [teamId, setTeamId] = useState(employee.teamId || "");
+    const [editWindow, setEditWindow] = useState(employee.invoiceEditWindow || "30m");
     const [saving, setSaving] = useState(false);
     const [newName, setNewName] = useState("");
 
@@ -59,7 +60,7 @@ const PermissionEditor = ({ employee, onClose, onSaved }) => {
     const save = async () => {
         setSaving(true);
         const ok = await act(
-            () => api.patch(`/employees/${employee._id}`, { permissions: [...selected], templateId: templateId || null, ...((employee.teamId || "") !== teamId.trim() && { teamId: teamId.trim() || null }) }).then((r) => r.data),
+            () => api.patch(`/employees/${employee._id}`, { permissions: [...selected], templateId: templateId || null, ...((employee.teamId || "") !== teamId.trim() && { teamId: teamId.trim() || null }), ...(selected.has("invoices.edit") && windowChanged && { invoiceEditWindow: editWindow }) }).then((r) => r.data),
             "Permissions saved",
         );
         setSaving(false);
@@ -78,7 +79,9 @@ const PermissionEditor = ({ employee, onClose, onSaved }) => {
         }
     };
 
-    const changed = selected.size !== initial.size || [...selected].some((p) => !initial.has(p)) || (employee.teamId || "") !== teamId.trim();
+    // how long after an invoice is made this person may still edit it (only matters while "Edit invoices" is ticked)
+    const windowChanged = editWindow !== (employee.invoiceEditWindow || "30m") || !initial.has("invoices.edit");
+    const changed = (selected.has("invoices.edit") && windowChanged) || selected.size !== initial.size || [...selected].some((p) => !initial.has(p)) || (employee.teamId || "") !== teamId.trim();
 
     return (
         <dialog open className="modal modal-open">
@@ -136,6 +139,18 @@ const PermissionEditor = ({ employee, onClose, onSaved }) => {
                                 </fieldset>
                             ))}
                         </div>
+                        {selected.has("invoices.edit") && (
+                            <label className="form-control mt-3 border border-warning rounded-box p-3">
+                                <span className="label-text mb-1 font-medium">Invoice editing: when can {employee.name} edit an invoice?</span>
+                                <select className="select select-bordered w-full" value={editWindow} onChange={(e) => setEditWindow(e.target.value)}>
+                                    <option value="always">All the time</option>
+                                    <option value="30m">Only within 30 minutes after the invoice is made</option>
+                                    <option value="6h">Only within 6 hours after the invoice is made</option>
+                                    <option value="1d">Only within 1 day (24 hours) after the invoice is made</option>
+                                    <option value="same_day">Only on the day the invoice was made</option>
+                                </select>
+                            </label>
+                        )}
                         {isSuper && (
                             <div className="flex gap-2 mt-3 items-end flex-wrap">
                                 <input className="input input-bordered input-sm flex-1 min-w-40" placeholder="New template name" value={newName} onChange={(e) => setNewName(e.target.value)} />
