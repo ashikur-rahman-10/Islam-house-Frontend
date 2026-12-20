@@ -243,3 +243,16 @@ img, svg, video { max-width: 100%; }
 .pos-title { color: #000; font-weight: 800; font-size: 1.05rem; }
 .pos-label { color: #000; font-weight: 600; font-size: 0.85rem; }
 .pos-f:focus, [data-field]:focus { outline: 3px solid var(--color-primary); outline-offset: 1px; }
+
+/* DaisyUI 5 no longer styles "form-control"; keep every old label + input pair stacked instead of overlapping */
+.form-control { display: flex; flex-direction: column; gap: 0.25rem; }
+
+/* vendor payment voucher / payment history: print only the .print-area */
+@media print {
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; }
+  .print-area table { width: 100%; border-collapse: collapse; }
+  .print-area th, .print-area td { border-bottom: 1px solid #bbb; padding: 3px 6px; text-align: left; font-size: 12px; }
+  .print-area .num { text-align: right; }
+  .modal-box { box-shadow: none !important; max-height: none !important; overflow: visible !important; }
+}

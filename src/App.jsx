@@ -28,6 +28,10 @@ const Stock = L(() => import('./Pages/Stock/Stock'));
 const Returns = L(() => import('./Pages/Returns/Returns'));
 const PaymentDetail = L(() => import('./Pages/Accounting/PaymentDetail'));
 const Purchases = L(() => import('./Pages/Purchases/Purchases'));
+const Suppliers = L(() => import('./Pages/Suppliers/Suppliers'));
+const SupplierDetail = L(() => import('./Pages/Suppliers/SupplierDetail'));
+const AddSupplierPayment = L(() => import('./Pages/Suppliers/AddSupplierPayment'));
+const SupplierPayments = L(() => import('./Pages/Suppliers/SupplierPayments'));
 const AdminOrders = L(() => import('./Pages/Admin/Orders'));
 const Invoices = L(() => import('./Pages/Admin/Invoices'));
 const InvoiceView = L(() => import('./Pages/Admin/InvoiceView'));
@@ -84,6 +88,10 @@ export default function App() {
           <Route path="payments/:number" element={<P any={['payments.view', 'payments.collect']}><PaymentDetail /></P>} />
           <Route path="returns" element={<P any={['payments.collect']}><Returns /></P>} />
           <Route path="purchases" element={<P any={['purchases.manage']}><Purchases /></P>} />
+          <Route path="suppliers" element={<P any={['suppliers.view']}><Suppliers /></P>} />
+          <Route path="suppliers/:id" element={<P any={['suppliers.view']}><SupplierDetail /></P>} />
+          <Route path="supplier-payments" element={<P any={['supplierPayments.view']}><SupplierPayments /></P>} />
+          <Route path="supplier-payments/new" element={<P any={['supplierPayments.add']}><AddSupplierPayment /></P>} />
           <Route path="statement" element={<P any={['profit.view']}><Statement /></P>} />
           <Route path="move-data" element={<P any={['settings.manage']}><MoveOldData /></P>} />
           <Route path="orders" element={<P any={['orders.manage']}><AdminOrders /></P>} />

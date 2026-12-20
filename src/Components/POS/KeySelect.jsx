@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 // A drop-down made for the keyboard. It opens by itself the moment the cursor lands on it, with the current choice highlighted.
 //   ↑ ↓  move (the choice is applied straight away)     Enter  choose + go to the next box     Tab  choose + go to the next box
 //   Esc  close the list                                    mouse  works as usual
-const KeySelect = ({ value, onChange, options, onNext, className = "", id, ariaLabel }) => {
+const KeySelect = ({ value, onChange, options, onNext, onPick, className = "", id, ariaLabel, ...rest }) => {
     const [open, setOpen] = useState(false);
     const [hi, setHi] = useState(0);
     const btn = useRef(null);
@@ -52,6 +52,7 @@ const KeySelect = ({ value, onChange, options, onNext, className = "", id, ariaL
             <button
                 ref={btn}
                 id={id}
+                {...rest}
                 type="button"
                 role="combobox"
                 aria-label={ariaLabel}
@@ -82,6 +83,7 @@ const KeySelect = ({ value, onChange, options, onNext, className = "", id, ariaL
                             onMouseDown={(e) => {
                                 e.preventDefault(); // keep the focus on the box
                                 onChange(o.value);
+                                onPick?.(o.value); // chosen with the mouse
                                 setHi(n);
                                 setOpen(false);
                             }}

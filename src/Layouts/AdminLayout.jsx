@@ -1,8 +1,8 @@
 import React from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
     FaBook, FaBoxes, FaBullhorn, FaCashRegister, FaChartLine, FaClipboardList, FaCog, FaCreditCard, FaDatabase, FaFileInvoiceDollar,
-    FaHandHoldingUsd, FaHistory, FaHome, FaListAlt, FaMoneyBillWave, FaReceipt, FaShoppingBasket, FaSignOutAlt, FaStore, FaToggleOn,
+    FaHandHoldingUsd, FaHandshake, FaHistory, FaHome, FaListAlt, FaMoneyBillWave, FaReceipt, FaShoppingBasket, FaSignOutAlt, FaStore, FaToggleOn,
     FaTruckLoading, FaUndoAlt, FaUser, FaUsers, FaUserTie, FaWallet,
 } from "react-icons/fa";
 import usePermissions from "../Hooks/usePermissions";
@@ -20,7 +20,7 @@ const MENU = [
     ["/admin/invoices", "Selling Invoice", ["sales.viewAll", "sales.viewOwn", "payments.view"], null, FaFileInvoiceDollar, "text-blue-600"],
     ["/admin/dues", "Customer dues", ["payments.collect", "payments.collectOwn", "payments.view"], null, FaHandHoldingUsd, "text-red-500"],
     ["/admin/returns", "Returns", ["payments.collect"], null, FaUndoAlt, "text-orange-500"],
-    ["/admin/payments", "Payments", ["payments.view", "payments.collect"], null, FaCreditCard, "text-green-600"],
+    ["/admin/payments", "Customer payments", ["payments.view", "payments.collect"], null, FaCreditCard, "text-green-600"],
     ["/admin/expenses", "Expenses", ["expenses.view", "expenses.manage"], null, FaReceipt, "text-amber-600"],
     ["/admin/accounts", "Accounts", ["payments.view", "expenses.view"], null, FaWallet, "text-indigo-600"],
     ["/admin/statement", "Income & expense", ["profit.view"], null, FaMoneyBillWave, "text-lime-600"],
@@ -29,7 +29,16 @@ const MENU = [
     ["/admin/customers", "Customers", ["customers.edit", "pos.sell", "payments.view"], null, FaUsers, "text-sky-500"],
     ["/admin/books", "Books & catalog", ["books.view"], null, FaBook, "text-sky-600"],
     ["/admin/stock", "Stock", ["stock.view"], null, FaBoxes, "text-orange-500"],
-    ["/admin/purchases", "Purchases & suppliers", ["purchases.manage"], null, FaTruckLoading, "text-violet-600"],
+    ["/admin/purchases", "Purchases (stock in)", ["purchases.manage"], null, FaTruckLoading, "text-violet-600"],
+    // a dropdown: [key, label, [], null, icon, colour, children]; each child is [path, label, permissions]
+    [
+        "group:suppliers", "Payment & Suppliers", ["suppliers.view", "supplierPayments.view", "supplierPayments.add"], null, FaHandshake, "text-violet-700",
+        [
+            ["/admin/supplier-payments/new", "Add Payments", ["supplierPayments.add"]],
+            ["/admin/supplier-payments", "Payment History", ["supplierPayments.view"]],
+            ["/admin/suppliers", "Suppliers", ["suppliers.view"]],
+        ],
+    ],
     ["/admin/reports", "Reports", ["reports.sales", "reports.ownSales", "reports.financial", "reports.inventory", "profit.view"], null, FaChartLine, "text-cyan-600"],
     ["/admin/employees", "Employees", ["employees.manage"], null, FaUserTie, "text-fuchsia-600"],
     ["/admin/move-data", "Move old data", ["settings.manage"], null, FaDatabase, "text-slate-500"],
@@ -45,6 +54,7 @@ const AdminLayout = () => {
     const { user, logout } = useAuth();
     const { L } = useSite();
     const { enabled } = useFeatures();
+    const { pathname } = useLocation();
     const items = MENU.filter(([, , perms, feature]) => can(...perms) && (!feature || enabled(feature)));
     return (
         <div className="admin-area drawer lg:drawer-open bg-base-200 min-h-screen">
@@ -69,7 +79,21 @@ const AdminLayout = () => {
                             <ThemeToggle iconOnly />
                         </div>
                     </li>
-                    {items.map(([to, label, , , Icon, color]) => (
+                    {items.map(([to, label, , , Icon, color, children]) => children ? (
+                        <li key={to}>
+                            <details open={children.some(([p]) => pathname.startsWith(p))}>
+                                <summary className="gap-3">
+                                    <Icon className={`text-xl shrink-0 ${color}`} />
+                                    <span>{label}</span>
+                                </summary>
+                                <ul>
+                                    {children.filter(([, , perms]) => can(...perms)).map(([p, l]) => (
+                                        <li key={p}><NavLink to={p} end>{l}</NavLink></li>
+                                    ))}
+                                </ul>
+                            </details>
+                        </li>
+                    ) : (
                         <li key={to}>
                             <NavLink to={to} end={to === "/admin" || to === "/pos"} className="gap-3">
                                 <Icon className={`text-xl shrink-0 ${color}`} />

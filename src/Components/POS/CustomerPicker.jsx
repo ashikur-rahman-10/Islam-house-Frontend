@@ -126,7 +126,14 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true, onPicked }) => {
                     )}
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                    <button type="button" className="btn btn-sm" onClick={() => onChange({ customer: null })}>
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                            onChange({ customer: null });
+                            setTimeout(() => inputRef.current?.focus(), 30);
+                        }}
+                    >
                         Change customer
                     </button>
                     {allowWalkIn && (
@@ -146,7 +153,10 @@ const CustomerPicker = ({ value, onChange, allowWalkIn = true, onPicked }) => {
                     <button type="button" role="tab" className={`tab flex-1 ${mode === "walkin" ? "tab-active" : ""}`} onClick={toWalkIn}>
                         <FaUserSlash className="mr-1" /> Walk-in
                     </button>
-                    <button type="button" role="tab" className={`tab flex-1 ${mode === "registered" ? "tab-active" : ""}`} onClick={() => setMode("registered")}>
+                    <button type="button" role="tab" className={`tab flex-1 ${mode === "registered" ? "tab-active" : ""}`} onClick={() => {
+                            setMode("registered");
+                            setTimeout(() => inputRef.current?.focus(), 30);
+                        }}>
                         <FaSearch className="mr-1" /> Registered
                     </button>
                 </div>
@@ -222,7 +232,7 @@ const NewCustomerForm = ({ api, initialPhone, existing, onCreated, onCancel }) =
         handleSubmit,
         setFocus,
         formState: { errors, isSubmitting },
-    } = useForm({ defaultValues: { name: "", phone: initialPhone, address: "", notes: "" } });
+    } = useForm({ defaultValues: { name: "", phone: initialPhone, address: "" } });
     useEffect(() => {
         setFocus("name");
     }, [setFocus]);
@@ -230,7 +240,7 @@ const NewCustomerForm = ({ api, initialPhone, existing, onCreated, onCancel }) =
     // the form keeps its values when the server rejects the request, so nothing has to be retyped
     const onSubmit = async (v) => {
         try {
-            const body = { name: v.name.trim(), phone: v.phone.trim(), ...(v.address.trim() && { address: v.address.trim() }), ...(v.notes.trim() && { notes: v.notes.trim() }) };
+            const body = { name: v.name.trim(), phone: v.phone.trim(), address: v.address.trim() };
             const { data } = await api.post("/customers", body);
             toast.success("Customer added");
             onCreated(data);
@@ -245,18 +255,41 @@ const NewCustomerForm = ({ api, initialPhone, existing, onCreated, onCancel }) =
             {existing > 0 && <p className="text-xs opacity-70">This creates a separate record, even if the mobile number is already used.</p>}
             <div>
                 <span className="pos-label">Full name *</span>
-                <input className="input input-bordered w-full" placeholder="Full name" aria-label="Full name" {...register("name", { required: "Name is required", minLength: { value: 2, message: "Too short" } })} />
+                <input
+                    className="input input-bordered w-full"
+                    placeholder="Full name"
+                    aria-label="Full name"
+                    onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault(); // Enter on the name only moves to the mobile number
+                        setFocus("phone", { shouldSelect: true });
+                    }}
+                    {...register("name", { required: "Name is required", minLength: { value: 2, message: "Too short" } })} />
                 {errors.name && <span className="text-error text-xs">{errors.name.message}</span>}
             </div>
             <div>
                 <span className="pos-label">Mobile number *</span>
-                <input className="input input-bordered w-full" inputMode="tel" placeholder="01XXXXXXXXX" aria-label="Mobile number" {...register("phone", { required: "Mobile number is required", validate: (v) => MOBILE.test(v.replace(/[\s-]/g, "")) || "Enter a valid mobile number (01XXXXXXXXX)" })} />
+                <input className="input input-bordered w-full" inputMode="tel" placeholder="01XXXXXXXXX" aria-label="Mobile number" onKeyDown={(e) => {
+                        if (e.key === "Escape") onCancel();
+                        else if (e.key === "Enter") {
+                            e.preventDefault(); // Enter on the mobile number moves to the address
+                            setFocus("address");
+                        }
+                    }}
+                    {...register("phone", { required: "Mobile number is required", validate: (v) => MOBILE.test(v.replace(/[\s-]/g, "")) || "Enter a valid mobile number (01XXXXXXXXX)" })} />
                 {errors.phone && <span className="text-error text-xs">{errors.phone.message}</span>}
             </div>
-            <span className="pos-label block">Address (recommended)</span>
-            <input className="input input-bordered w-full" placeholder="Address" aria-label="Address" {...register("address")} />
-            <span className="pos-label block">Notes (optional)</span>
-            <input className="input input-bordered w-full" placeholder="Notes" aria-label="Notes" {...register("notes")} />
+            <div>
+                <span className="pos-label">Address * (Enter saves)</span>
+                <input
+                    className="input input-bordered w-full"
+                    placeholder="Address"
+                    aria-label="Address"
+                    onKeyDown={(e) => e.key === "Escape" && onCancel()}
+                    {...register("address", { required: "Address is required", validate: (v) => v.trim().length >= 3 || "Enter the address" })}
+                />
+                {errors.address && <span className="text-error text-xs">{errors.address.message}</span>}
+            </div>
             <div className="flex gap-2">
                 <LoadingButton type="submit" loading={isSubmitting} loadingText="Saving…">
                     Save & select

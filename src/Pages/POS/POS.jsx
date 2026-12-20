@@ -483,9 +483,14 @@ const POS = () => {
                                     </div>
                                 </div>
                                 {idx === cart.length - 1 && (
-                                    <button type="button" className="btn btn-sm btn-outline mt-3" onClick={focusSearch}>
-                                        <FaPlus /> Add another {L.itemLower} (F2)
-                                    </button>
+                                    <div className="flex flex-wrap gap-2 mt-3">
+                                        <button type="button" className="btn btn-sm btn-outline" onClick={focusSearch}>
+                                            <FaPlus /> Add another {L.itemLower} (F2)
+                                        </button>
+                                        <button type="button" className="btn btn-sm btn-primary" onClick={() => window.dispatchEvent(new Event("pos:focus-customer"))}>
+                                            Next: customer (F3) →
+                                        </button>
+                                    </div>
                                 )}
                             </div>
                         ))}
@@ -526,7 +531,19 @@ const POS = () => {
                     {canDiscount && (
                         <div className="flex gap-2 items-end">
                             <Field title="Bill discount" className="flex-1">
-                                <input type="number" min="0" className="input input-bordered input-sm w-full" value={orderDiscount} onFocus={(e) => e.target.select()} onChange={(e) => setOrderDiscount(e.target.value)} />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    className="input input-bordered input-sm w-full"
+                                    value={orderDiscount}
+                                    onFocus={(e) => e.target.select()}
+                                    onChange={(e) => setOrderDiscount(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+                                        e.preventDefault();
+                                        document.getElementById("pos-pay-amount-0")?.focus(); // straight to Amount received
+                                    }}
+                                />
                             </Field>
                             <Field title="Type">
                                 <KeySelect ariaLabel="Bill discount type" options={MODES} value={orderMode} onChange={setOrderMode} onNext={() => document.getElementById("pos-pay-method-0")?.focus()} />
@@ -557,13 +574,22 @@ const POS = () => {
                                         onFocus={(e) => e.target.select()}
                                         onChange={(e) => updatePay(i, { amount: e.target.value })}
                                         onKeyDown={(e) => {
+                                            if (e.key === "F8") {
+                                                e.preventDefault();
+                                                if (due > 0) updatePay(i, { amount: String(due) }); // F8 = fill the full amount
+                                                return;
+                                            }
                                             if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
                                             e.preventDefault();
-                                            if (p.amount === "" && due > 0) updatePay(i, { amount: String(due) }); // empty + Enter = the full amount
-                                            else tryFinish(); // a typed number (0 = leave it all due) + Enter = save the sale
+                                            tryFinish(); // empty = nothing received (the whole bill stays due), a number = that much received
                                         }}
                                     />
                                 </Field>
+                                {due > 0 && (
+                                    <button type="button" tabIndex={-1} className="btn btn-sm" title="Fill the full amount (F8)" onClick={() => updatePay(i, { amount: String(due) })}>
+                                        Full
+                                    </button>
+                                )}
                                 {pays.length > 1 && (
                                     <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove payment" onClick={() => setPays(pays.filter((_, n) => n !== i))}>
                                         ✕
@@ -580,7 +606,7 @@ const POS = () => {
                             )}
                         </div>
                     ))}
-                    <p className="text-xs text-black/70">Amount box: Enter on empty = full amount received · type 0 + Enter = leave the whole bill as due (registered customer only)</p>
+                    <p className="text-xs text-black/70">Amount box: Enter saves the sale. Empty = nothing received, whole bill stays due (registered customer only). F8 = fill the full amount.</p>
                     <button type="button" className="btn btn-sm" onClick={() => setPays([...pays, blankPay()])}>
                         + Split payment
                     </button>

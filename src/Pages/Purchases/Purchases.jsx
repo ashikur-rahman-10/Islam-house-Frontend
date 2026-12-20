@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import usePermissions from '../../Hooks/usePermissions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { purchases, suppliers } from '../../api/inventoryApi';
@@ -6,16 +8,6 @@ import { searchBooks } from '../../api/posApi';
 import { Badge, DataTable, ErrorBox, Page, Pager, Spinner, act, askReason, confirm, useDocTitle } from '../../Components/Ui';
 import { date, money, requestId } from '../../utils/format';
 import useSite from '../../Hooks/useSite';
-
-function SupplierForm({ api, onDone }) {
-  const [f, setF] = useState({ name: '', phone: '', openingBalance: '' });
-  const save = async () => { if (await act(() => api.post('/suppliers', { name: f.name, phone: f.phone, openingBalance: Number(f.openingBalance) || 0 }).then((r) => r.data), 'Supplier added')) { setF({ name: '', phone: '', openingBalance: '' }); onDone(); } };
-  return (<div className="flex gap-2 flex-wrap bg-base-100 p-3 rounded-box items-end">
-    <input className="input input-bordered input-sm" placeholder="Supplier name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-    <input className="input input-bordered input-sm" placeholder="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-    <input type="number" className="input input-bordered input-sm w-36" placeholder="Opening balance owed" value={f.openingBalance} onChange={(e) => setF({ ...f, openingBalance: e.target.value })} />
-    <button className="btn btn-sm" disabled={!f.name.trim()} onClick={save}>Add supplier</button></div>);
-}
 
 function PurchaseForm({ api, suppliersList, onDone }) {
   const { L, catalog } = useSite();
@@ -53,23 +45,16 @@ function PurchaseForm({ api, suppliersList, onDone }) {
 
 export default function Purchases() {
   useDocTitle('Purchases');
-  const api = useAxiosSecure(); const qc = useQueryClient();
+  const api = useAxiosSecure(); const qc = useQueryClient(); const { can } = usePermissions();
   const [page, setPage] = useState(1); const [form, setForm] = useState(false);
   const sup = useQuery({ queryKey: ['suppliers'], queryFn: () => suppliers(api) });
   const pur = useQuery({ queryKey: ['purchases', page], queryFn: () => purchases(api, { page }) });
   const reload = () => { qc.invalidateQueries({ queryKey: ['purchases'] }); qc.invalidateQueries({ queryKey: ['suppliers'] }); qc.invalidateQueries({ queryKey: ['stock'] }); };
   const receive = async (p) => { if (await confirm(`Receive ${p.purchaseNumber}?`, 'Stock is added as a new batch with its own cost. This can only be done once.') && await act(() => api.post(`/purchases/${p._id}/receive`).then((r) => r.data), 'Stock received')) reload(); };
   const cancel = async (p) => { const reason = await askReason('Cancel this purchase?'); if (reason && await act(() => api.post(`/purchases/${p._id}/cancel`, { reason }).then((r) => r.data), 'Cancelled')) reload(); };
-  const paySup = async (p) => {
-    const v = window.prompt(`Pay supplier for ${p.purchaseNumber}. Amount (due ${p.dueAmount}):`); if (!v) return;
-    if (await act(() => api.post('/purchases/supplier-payments', { supplierId: p.supplierId, purchaseId: p._id, amount: Number(v), method: 'cash' }).then((r) => r.data), 'Supplier payment recorded (cash)')) reload();
-  };
   return (
-    <Page title="Purchases & suppliers" actions={<button className="btn btn-primary btn-sm" onClick={() => setForm(true)}>+ New purchase</button>}>
-      <SupplierForm api={api} onDone={reload} />
+    <Page title="Purchases (stock in)" actions={<button className="btn btn-primary btn-sm" onClick={() => setForm(true)}>+ New purchase</button>}>
       {form && sup.data && <PurchaseForm api={api} suppliersList={sup.data} onDone={() => { setForm(false); reload(); }} />}
-      <h2 className="font-bold">Suppliers</h2>
-      {sup.isLoading ? <Spinner /> : sup.error ? <ErrorBox error={sup.error} retry={sup.refetch} /> : <DataTable rows={sup.data} columns={[{ key: 'name', label: 'Supplier' }, { key: 'phone', label: 'Phone' }, { key: 'purchased', label: 'Received purchases', render: (s) => money(s.purchased) }, { key: 'paid', label: 'Paid', render: (s) => money(s.paid) }, { key: 'outstanding', label: 'We owe', render: (s) => (s.advance > 0 ? <b className="text-success">{money(s.advance)} paid in advance</b> : <b>{money(s.outstanding)}</b>) }]} />}
       <h2 className="font-bold">Purchases</h2>
       {pur.isLoading ? <Spinner /> : pur.error ? <ErrorBox error={pur.error} retry={pur.refetch} /> : (<>
         <DataTable rows={pur.data.items} columns={[
@@ -79,7 +64,7 @@ export default function Purchases() {
           { key: 'act', label: '', render: (p) => (<div className="flex gap-1">
             {p.status === 'ordered' && <button className="btn btn-xs btn-primary" onClick={() => receive(p)}>Receive</button>}
             {p.status === 'ordered' && p.paidAmount === 0 && <button className="btn btn-xs" onClick={() => cancel(p)}>Cancel</button>}
-            {p.status !== 'cancelled' && p.dueAmount > 0 && <button className="btn btn-xs" onClick={() => paySup(p)}>Pay</button>}</div>) },
+            {p.status !== 'cancelled' && p.dueAmount > 0 && can('supplierPayments.add') && <Link className="btn btn-xs" to={`/admin/supplier-payments/new?supplierId=${p.supplierId}`}>Pay</Link>}</div>) },
         ]} /><Pager data={pur.data} page={page} setPage={setPage} /></>)}
     </Page>
   );
