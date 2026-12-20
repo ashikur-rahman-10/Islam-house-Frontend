@@ -58,13 +58,15 @@ const SupplierVoucher = ({ id, onClose }) => {
                             <tbody>
                                 <Row k="Vendor bill / memo no." v={p.billNumber} />
                                 <Row k="Bill date" v={p.billDate ? date(p.billDate) : ""} />
+                                {p.billAmount != null && <Row k="Bill total" v={money(p.billAmount)} />}
                                 <Row k="Bill amount settled" v={money(p.amount + (p.discount || 0))} />
                                 <Row k="Discount (negotiated)" v={money(p.discount || 0)} />
                                 <Row k="Amount paid" v={money(p.amount)} bold />
                                 <Row k="Paid by" v={p.amount > 0 ? `${p.method}${p.accountName ? ` · ${p.accountName}` : ""}` : "no money paid"} />
                                 {p.reference && <Row k="Reference" v={p.reference} />}
-                                <Row k="Due before this payment" v={money(p.dueBefore ?? 0)} />
-                                <Row k="Due after this payment" v={money(p.dueAfter ?? 0)} bold />
+                                {p.billDueAfter != null && <Row k="Still due on this bill" v={money(p.billDueAfter)} bold />}
+                                <Row k="Vendor due before this payment" v={money(p.dueBefore ?? 0)} />
+                                <Row k="Vendor due after this payment" v={money(p.dueAfter ?? 0)} bold />
                                 {p.note && <Row k="Note" v={p.note} />}
                             </tbody>
                         </table>

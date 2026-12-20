@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query";
 import { FaTrashAlt, FaPlus, FaKeyboard } from "react-icons/fa";
 import toast from "react-hot-toast";
+import { tr } from "../../Providers/LangProvider";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import CustomerPicker from "../../Components/POS/CustomerPicker";
 import KeySelect from "../../Components/POS/KeySelect";
@@ -125,7 +126,7 @@ const POS = () => {
 
     const addBook = (b) => {
         if (b.available <= 0) {
-            toast.error(`${b.title} is out of stock`);
+            toast.error(tr(`${b.title} is out of stock`));
             return false;
         }
         pendingFocus.current = b._id;
@@ -146,7 +147,7 @@ const POS = () => {
         try {
             if (addBook(await lookupBook(api, code))) setQ("");
         } catch (e) {
-            toast.error(errMsg(e));
+            toast.error(tr(errMsg(e)));
         }
     };
 
@@ -244,11 +245,11 @@ const POS = () => {
             const r = await createSale(api, body);
             sessionStorage.removeItem(CART_KEY);
             setDone({ sale: r.sale, token: r.verifyToken });
-            toast.success(r.duplicate ? "This sale was already recorded" : "Sale completed");
+            toast.success(tr(r.duplicate ? "This sale was already recorded" : "Sale completed"));
         } catch (e) {
             // cart, customer and payments stay exactly as they were so the cashier can fix and retry
             setSaleError(errMsg(e));
-            toast.error(errMsg(e));
+            toast.error(tr(errMsg(e)));
         } finally {
             setBusy(false);
         }
@@ -258,7 +259,7 @@ const POS = () => {
     const tryFinish = () => {
         if (busy) return;
         if (blocked) {
-            toast.error(hint || (!cart.length ? `Add a ${L.itemLower} first` : missingWholesale ? "Some items have no wholesale price" : "Check the payment"));
+            toast.error(tr(hint || (!cart.length ? `Add a ${L.itemLower} first` : missingWholesale ? "Some items have no wholesale price" : "Check the payment")));
             return;
         }
         finish();
@@ -340,7 +341,7 @@ const POS = () => {
         return (
             <div className="p-3 md:p-4 space-y-3 text-black" data-theme="light">
                 <div className="no-print flex flex-col sm:flex-row gap-2 sm:items-center">
-                    <div className="alert alert-success flex-1">Invoice {done.sale.invoiceNumber} created</div>
+                    <div className="alert alert-success flex-1">{`Invoice ${done.sale.invoiceNumber} created`}</div>
                     <label className="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" className="checkbox checkbox-sm" checked={autoPrint} onChange={(e) => toggleAutoPrint(e.target.checked)} />
                         <span className="pos-label">Print automatically after save</span>
@@ -401,7 +402,7 @@ const POS = () => {
                                                 {b.title} <span className="opacity-70 text-xs">{b.sku}</span>
                                             </span>
                                             <span className="text-sm">
-                                                {money(b.price)} · stock {b.available}
+                                                {`${money(b.price)} · stock ${b.available}`}
                                             </span>
                                         </li>
                                     ))}
@@ -424,7 +425,7 @@ const POS = () => {
                                             {idx + 1}. {i.title}
                                         </div>
                                         <div className="text-xs text-black/70">
-                                            {i.sku} · Price: {unit(i) == null ? "no wholesale price" : money(unit(i))} · In stock: {i.available}
+                                            {`${i.sku} · Price: ${unit(i) == null ? "no wholesale price" : money(unit(i))} · In stock: ${i.available}`}
                                         </div>
                                     </div>
                                     <button type="button" tabIndex={-1} className="btn btn-ghost btn-sm" aria-label={`Remove ${i.title}`} title="Remove (Ctrl+Delete)" onClick={() => removeRow(i.bookId)}>
@@ -485,7 +486,7 @@ const POS = () => {
                                 {idx === cart.length - 1 && (
                                     <div className="flex flex-wrap gap-2 mt-3">
                                         <button type="button" className="btn btn-sm btn-outline" onClick={focusSearch}>
-                                            <FaPlus /> Add another {L.itemLower} (F2)
+                                            <FaPlus /> {`Add another ${L.itemLower} (F2)`}
                                         </button>
                                         <button type="button" className="btn btn-sm btn-primary" onClick={() => window.dispatchEvent(new Event("pos:focus-customer"))}>
                                             Next: customer (F3) →
@@ -494,7 +495,7 @@ const POS = () => {
                                 )}
                             </div>
                         ))}
-                        {!cart.length && <div className="text-center text-black/70 py-8 bg-base-200 rounded-box">Search above (or scan a barcode) to add the first {L.itemLower}</div>}
+                        {!cart.length && <div className="text-center text-black/70 py-8 bg-base-200 rounded-box">{`Search above (or scan a barcode) to add the first ${L.itemLower}`}</div>}
                     </div>
                 </Card>
             </div>
@@ -637,11 +638,11 @@ const POS = () => {
             <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white shadow-[0_-2px_8px_rgba(0,0,0,.15)] p-3 flex items-center gap-3 z-20">
                 <div className="flex-1 min-w-0">
                     <div className="text-xs text-black/70">
-                        {cart.reduce((s, i) => s + i.quantity, 0)} items · {walkIn ? "Walk-in" : who.customer.name}
+                        {`${cart.reduce((s, i) => s + i.quantity, 0)} items · ${walkIn ? "Walk-in" : who.customer.name}`}
                     </div>
                     <div className="font-bold">
                         {money(total)}
-                        {due > 0 && <span className="text-error text-sm"> (due {money(due)})</span>}
+                        {due > 0 && <span className="text-error text-sm">{` (due ${money(due)})`}</span>}
                     </div>
                 </div>
                 <LoadingButton className="btn btn-primary" loading={busy} loadingText="Processing…" disabled={blocked} onClick={finish}>

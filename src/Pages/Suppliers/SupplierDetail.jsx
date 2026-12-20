@@ -21,10 +21,16 @@ const SupplierDetail = () => {
     useDocTitle(data?.supplier?.name || "Supplier");
     if (isLoading) return <Spinner />;
     if (error) return <ErrorBox error={error} retry={refetch} />;
-    const { supplier: s, bills, payments } = data;
+    const { supplier: s, bills, payments, vendorBills = [], opening, generalDue = 0 } = data;
     const canPay = can("supplierPayments.add");
     const canSeePay = can("supplierPayments.view") || canPay;
-    const pay = (full) => nav(`/admin/supplier-payments/new?supplierId=${s._id}${full ? "&pay=full" : ""}`);
+    const go = (extra = "") => nav(`/admin/supplier-payments/new?supplierId=${s._id}${extra}`);
+    // the rows of "Vendor bills": the opening balance, every bill entered on the payment page, and any other due
+    const billRows = [
+        ...(opening?.amount > 0 ? [{ _id: "opening", billNumber: "Opening balance", billDate: null, amount: opening.amount, paid: opening.paid, discount: opening.discount, due: opening.due, status: opening.due <= 0 ? "paid" : opening.paid + opening.discount > 0 ? "partial" : "unpaid", target: "opening" }] : []),
+        ...vendorBills.map((b) => ({ ...b, target: b._id })),
+        ...(generalDue > 0 ? [{ _id: "general", billNumber: "Other due (purchases / production)", billDate: null, amount: null, paid: null, discount: null, due: generalDue, status: "unpaid", target: "general" }] : []),
+    ];
 
     return (
         <Page
@@ -33,8 +39,8 @@ const SupplierDetail = () => {
                 <>
                     <Link to="/admin/suppliers" className="btn btn-sm">← All suppliers</Link>
                     {can("suppliers.edit") && <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>Edit name & details</button>}
-                    {canPay && <button type="button" className="btn btn-sm btn-primary" onClick={() => pay(false)}>+ Add payment</button>}
-                    {canPay && s.outstanding > 0 && <button type="button" className="btn btn-sm btn-secondary" onClick={() => pay(true)}>Settle full due ({money(s.outstanding)})</button>}
+                    {canPay && <button type="button" className="btn btn-sm btn-primary" onClick={() => go()}>+ Add payment</button>}
+                    {canPay && <button type="button" className="btn btn-sm btn-secondary" onClick={() => go("&newBill=1")}>+ Add bill</button>}
                 </>
             }
         >
@@ -47,7 +53,23 @@ const SupplierDetail = () => {
                 <Stat label="No. of bills" value={`${s.billCount}`} />
                 <Stat label="No. of payments" value={`${s.paymentCount}`} />
             </div>
-            {s.productionCost > 0 && <p className="text-xs opacity-70">Total billed includes {money(s.productionCost)} of book-production work billed by this vendor.</p>}
+            {s.productionCost > 0 && <p className="text-xs opacity-70">{`Total billed includes ${money(s.productionCost)} of book-production work billed by this vendor.`}</p>}
+
+            <h2 className="font-bold">Vendor bills (what is still due on each)</h2>
+            <DataTable
+                rows={billRows}
+                empty="No bills yet"
+                columns={[
+                    { key: "billNumber", label: "Bill no." },
+                    { key: "billDate", label: "Date", render: (b) => (b.billDate ? date(b.billDate) : "—") },
+                    { key: "amount", label: "Bill amount", render: (b) => (b.amount == null ? "—" : money(b.amount)) },
+                    { key: "paid", label: "Paid", render: (b) => (b.paid == null ? "—" : money(b.paid)) },
+                    { key: "discount", label: "Discount", render: (b) => (b.discount == null ? "—" : money(b.discount)) },
+                    { key: "due", label: "Due", render: (b) => <span className={b.due > 0 ? "text-error font-semibold" : ""}>{money(Math.max(0, b.due))}</span> },
+                    { key: "status", label: "Status", render: (b) => <Badge status={b.status} /> },
+                    { key: "act", label: "", render: (b) => (canPay && b.due > 0 ? <button type="button" className="btn btn-xs btn-primary" onClick={() => go(`&${b.target === "opening" || b.target === "general" ? `target=${b.target}` : `billId=${b._id}`}&pay=full`)}>Pay</button> : null) },
+                ]}
+            />
 
             <h2 className="font-bold">Payment history</h2>
             {!canSeePay ? (
@@ -70,7 +92,7 @@ const SupplierDetail = () => {
                 />
             )}
 
-            <h2 className="font-bold">Bills (purchases)</h2>
+            <h2 className="font-bold">Purchase orders</h2>
             <DataTable
                 rows={bills}
                 empty="No purchase bills"

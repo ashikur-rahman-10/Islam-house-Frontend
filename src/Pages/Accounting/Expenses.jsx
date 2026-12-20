@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { tr } from "../../Providers/LangProvider";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import usePermissions from "../../Hooks/usePermissions";
 import { Badge, DataTable, ErrorBox, Page, Pager, Spinner, Stat, act, askReason, confirm, useDocTitle } from "../../Components/Ui";
@@ -172,7 +173,7 @@ const Expenses = () => {
     };
     const saveCategory = async () => {
         const name = newName.trim();
-        if (name.length < 2) return toast.error("Type the new category name (at least 2 letters)");
+        if (name.length < 2) return toast.error(tr("Type the new category name (at least 2 letters)"));
         const r = await act(() => api.post("/expenses/categories", { name }).then((x) => x.data), "Category added");
         if (!r) return;
         await qc.invalidateQueries({ queryKey: ["expense-categories"] });
@@ -184,7 +185,7 @@ const Expenses = () => {
 
     const add = async (v) => {
         const isW = v.kind === "owner_withdrawal";
-        if (!isW && v.category === NEW_CATEGORY) return toast.error("Type the new category name and press Enter first");
+        if (!isW && v.category === NEW_CATEGORY) return toast.error(tr("Type the new category name and press Enter first"));
         if (isW && !(await confirm("Record owner withdrawal?", `${money(Number(v.amount))} will go out of the ${v.paymentMethod} account. It is not a business expense.`, "Yes, record it"))) return;
         const body = {
             requestId: rid.current,
@@ -242,7 +243,7 @@ const Expenses = () => {
         >
             {can("expenses.manage") && (
                 <form ref={formRef} onSubmit={handleSubmit(add)} onKeyDown={(e) => e.key === "Enter" && (e.ctrlKey || e.metaKey) && (e.preventDefault(), formRef.current.requestSubmit())} className="pos-card text-black space-y-3" data-theme="light">
-                    <h2 className="pos-title">New {withdrawal ? "owner withdrawal" : "expense"}</h2>
+                    <h2 className="pos-title">{withdrawal ? "New owner withdrawal" : "New expense"}</h2>
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
                         <Label title="Type">
                             <KeySelect data-nav ariaLabel="Type" options={kindOptions} value={kind} onChange={(v) => setValue("kind", v)} onNext={goNext} />

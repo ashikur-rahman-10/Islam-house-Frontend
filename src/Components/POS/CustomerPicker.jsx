@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { FaPhoneAlt, FaUserPlus, FaUserSlash, FaSearch } from "react-icons/fa";
 import toast from "react-hot-toast";
+import { tr } from "../../Providers/LangProvider";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import LoadingButton from "../LoadingButton";
 import { errMsg } from "../../utils/format";
@@ -242,10 +243,10 @@ const NewCustomerForm = ({ api, initialPhone, existing, onCreated, onCancel }) =
         try {
             const body = { name: v.name.trim(), phone: v.phone.trim(), address: v.address.trim() };
             const { data } = await api.post("/customers", body);
-            toast.success("Customer added");
+            toast.success(tr("Customer added"));
             onCreated(data);
         } catch (e) {
-            toast.error(errMsg(e));
+            toast.error(tr(errMsg(e)));
         }
     };
 

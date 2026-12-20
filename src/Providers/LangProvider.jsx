@@ -2,9 +2,10 @@ import React, { createContext, useCallback, useEffect, useMemo, useState } from 
 import BN_BASE from "../i18n/bn";
 import BN_PAGES from "../i18n/bnPages";
 import BN_REPORTS from "../i18n/bnReports";
+import BN_NEW from "../i18n/bnNew";
 
 // later files win when the same English text is in more than one
-const BN = { ...BN_BASE, ...BN_PAGES, ...BN_REPORTS };
+const BN = { ...BN_NEW, ...BN_BASE, ...BN_PAGES, ...BN_REPORTS }; // the older dictionaries win when a text is in both
 
 const KEY = "ihp-lang";
 // text with a changing part (numbers, names): [pattern, build(match, translate)]
@@ -20,6 +21,36 @@ const PATTERNS = [
     [/^(\d+) entries$/, (m) => `${m[1]} টি এন্ট্রি`],
     [/^(\d+) returns?$/, (m) => `${m[1]} টি রিটার্ন`],
     [/^(\d+) pcs$/, (m) => `${m[1]} পিস`],
+    // POS, expenses, suppliers, permissions, invoice edit
+    [/^Invoice (\S+) created$/, (m) => `ইনভয়েস ${m[1]} তৈরি হয়েছে`],
+    [/^1\. Add (.+)$/, (m, T) => `১. ${T(m[1])} যোগ করুন`],
+    [/^2\. (.+)s in this sale$/, (m, T) => `২. এই বিক্রিতে ${T(m[1] + "s")}`],
+    [/^Add another (.+) \(F2\)$/, (m, T) => `আরেকটি ${T(m[1])} যোগ করুন (F2)`],
+    [/^Search above \(or scan a barcode\) to add the first (.+)$/, (m, T) => `প্রথম ${T(m[1])} যোগ করতে ওপরে সার্চ করুন (বা বারকোড স্ক্যান করুন)`],
+    [/^(\d+) items · (.+)$/, (m, T) => `${m[1]} টি পণ্য · ${T(m[2])}`],
+    [/^\(due (.+)\)$/, (m) => `(বাকি ${m[1]})`],
+    [/^(.*) · Price: (.+) · In stock: (\d+)$/, (m, T) => `${m[1]} · দাম: ${T(m[2])} · স্টকে আছে: ${m[3]}`],
+    [/^(.+) · stock (\d+)$/, (m) => `${m[1]} · স্টক ${m[2]}`],
+    [/^You can edit until (.+)$/, (m) => `এডিট করতে পারবেন ${m[1]} পর্যন্ত`],
+    [/^Edited (\d+)× · last (.+)$/, (m) => `${m[1]} বার এডিট · শেষবার ${m[2]}`],
+    [/^Edit invoice (\S+)$/, (m) => `ইনভয়েস ${m[1]} এডিট`],
+    [/^Invoice editing: when can (.+) edit an invoice\?$/, (m) => `ইনভয়েস এডিট: ${m[1]} কখন ইনভয়েস এডিট করতে পারবেন?`],
+    [/^Dashboard: what can (.+) see\?$/, (m) => `ড্যাশবোর্ড: ${m[1]} কী কী দেখতে পারবেন?`],
+    [/^Void (.+)\?$/, (m) => `${m[1]} বাতিল করবেন?`],
+    [/^(.+) will go out of the (.+) account\. It is not a business expense\.$/, (m) => `${m[1]} ${m[2]} অ্যাকাউন্ট থেকে বের হবে। এটি ব্যবসার খরচ নয়।`],
+    [/^(.+) — payments$/, (m) => `${m[1]} — পেমেন্ট`],
+    [/^Total \((\d+) payments\)$/, (m) => `মোট (${m[1]} টি পেমেন্ট)`],
+    [/^Settle full due \((.+)\)$/, (m) => `পুরো বাকি পরিশোধ (${m[1]})`],
+    [/^Total billed includes (.+) of book-production work billed by this vendor\.$/, (m) => `মোট বিলের মধ্যে ${m[1]} এই ভেন্ডরের বই-প্রকাশনা কাজের বিল।`],
+    [/^Set automatically when saved \((.+)\)$/, (m) => `সেভ করার সময় নিজে থেকে বসবে (${m[1]})`],
+    [/^Bill (.+) · due (.+)$/, (m) => `বিল ${m[1]} · বাকি ${m[2]}`],
+    [/^Opening balance · due (.+)$/, (m) => `শুরুর বাকি · বাকি ${m[1]}`],
+    [/^Other due \(purchases \/ production\) · (.+)$/, (m) => `অন্যান্য বাকি (ক্রয় / প্রকাশনা কাজ) · ${m[1]}`],
+    [/^This is more than what is due on the bill \((.+)\)$/, (m) => `এটি বিলের বাকি (${m[1]}) এর চেয়ে বেশি`],
+    [/^Bill (.+) is already saved for (.+)\. Choose it from the list to pay it\.$/, (m) => `বিল ${m[1]} ${m[2]} এর জন্য আগেই সংরক্ষিত আছে। পেমেন্ট করতে তালিকা থেকে বেছে নিন।`],
+    [/^due (.+)$/, (m) => `বাকি ${m[1]}`],
+    [/^advance (.+)$/, (m) => `অগ্রিম ${m[1]}`],
+    [/^The customer has already paid (.+), which is more than the new total (.+)\. .*$/, (m) => `কাস্টমার ইতিমধ্যে ${m[1]} দিয়েছেন, যা নতুন মোট ${m[2]} এর চেয়ে বেশি। মোট অন্তত পরিশোধিত টাকার সমান রাখুন, অথবা রিটার্ন/রিফান্ড রেকর্ড করুন।`],
 ];
 
 const read = () => {

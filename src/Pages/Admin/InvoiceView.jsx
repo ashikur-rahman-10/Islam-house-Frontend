@@ -45,9 +45,9 @@ export default function InvoiceView() {
       <div className="no-print flex flex-wrap items-center gap-2"><Link to="/admin/invoices" className="btn btn-sm">← Selling Invoice</Link>
         <Badge status={inv.paymentStatus} /> <span>Due {money(inv.dueAmount)}</span>
         {data.edit?.allowed && <button className="btn btn-sm btn-warning" onClick={() => setEditing(true)}>Edit invoice</button>}
-        {data.edit?.allowed && data.edit.until && <span className="text-xs opacity-70">You can edit until {dateTime(data.edit.until)}</span>}
+        {data.edit?.allowed && data.edit.until && <span className="text-xs opacity-70">{`You can edit until ${dateTime(data.edit.until)}`}</span>}
         {data.edit && !data.edit.allowed && data.edit.note && <span className="text-xs opacity-70">{data.edit.note}</span>}
-        {inv.editCount > 0 && <span className="badge badge-outline">Edited {inv.editCount}× · last {dateTime(inv.editedAt)}</span>}</div>
+        {inv.editCount > 0 && <span className="badge badge-outline">{`Edited ${inv.editCount}× · last ${dateTime(inv.editedAt)}`}</span>}</div>
       {editing && <InvoiceEditor invoice={inv} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}
 
       {inv.dueAmount > 0 && can('payments.collect', 'payments.collectOwn') && (

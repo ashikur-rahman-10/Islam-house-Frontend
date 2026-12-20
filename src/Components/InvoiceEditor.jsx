@@ -83,7 +83,7 @@ const InvoiceEditor = ({ invoice: inv, onClose, onSaved }) => {
     return (
         <dialog open className="modal modal-open" data-theme="light">
             <div className="modal-box w-full max-w-4xl max-h-[92vh] overflow-y-auto text-black">
-                <h3 className="font-bold text-lg">Edit invoice {inv.invoiceNumber}</h3>
+                <h3 className="font-bold text-lg">{`Edit invoice ${inv.invoiceNumber}`}</h3>
                 <p className="text-sm text-black/70">Stock and totals are redone automatically. Prices of items already on the invoice do not change. Payments already received stay as they are.</p>
 
                 <div className="mt-3 relative">
@@ -96,7 +96,7 @@ const InvoiceEditor = ({ invoice: inv, onClose, onSaved }) => {
                             {results.map((b, n) => (
                                 <li key={b._id} onMouseEnter={() => setHi(n)} onMouseDown={(e) => { e.preventDefault(); add(b); }} className={`flex justify-between gap-2 px-3 py-2 rounded-md cursor-pointer ${n === hi ? "bg-primary text-primary-content" : ""}`}>
                                     <span>{b.title} <span className="opacity-70 text-xs">{b.sku}</span></span>
-                                    <span className="text-sm">{money(b.price)} · stock {b.available}</span>
+                                    <span className="text-sm">{`${money(b.price)} · stock ${b.available}`}</span>
                                 </li>
                             ))}
                         </ul>

@@ -105,7 +105,7 @@ const SupplierPayments = () => {
                                 <tr key={p._id}><td>{p.paymentNumber}</td><td>{dateTime(p.paidAt)}</td><td>{p.supplierName}</td><td>{p.billNumber}</td><td className="num">{money(p.amount)}</td><td className="num">{money(p.discount || 0)}</td><td>{p.method}</td></tr>
                             ))}
                         </tbody>
-                        <tfoot><tr className="font-bold"><td colSpan={4}>Total ({printRows.total} payments)</td><td className="num">{money(printRows.paidTotal)}</td><td className="num">{money(printRows.discountTotal)}</td><td /></tr></tfoot>
+                        <tfoot><tr className="font-bold"><td colSpan={4}>{`Total (${printRows.total} payments)`}</td><td className="num">{money(printRows.paidTotal)}</td><td className="num">{money(printRows.discountTotal)}</td><td /></tr></tfoot>
                     </table>
                 </div>
             )}

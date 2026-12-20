@@ -159,7 +159,7 @@ const PermissionEditor = ({ employee, onClose, onSaved }) => {
                         </div>
                         {selected.has("invoices.edit") && (
                             <label className="flex flex-col gap-2 mt-4 border border-warning rounded-box p-3">
-                                <span className="text-sm font-medium">Invoice editing: when can {employee.name} edit an invoice?</span>
+                                <span className="text-sm font-medium">{`Invoice editing: when can ${employee.name} edit an invoice?`}</span>
                                 <select className="select select-bordered w-full" value={editWindow} onChange={(e) => setEditWindow(e.target.value)}>
                                     <option value="always">All the time</option>
                                     <option value="30m">Only within 30 minutes after the invoice is made</option>
@@ -170,7 +170,7 @@ const PermissionEditor = ({ employee, onClose, onSaved }) => {
                             </label>
                         )}
                         <fieldset className="border border-base-300 rounded-box p-3 mt-4">
-                            <legend className="px-1 font-medium">Dashboard: what can {employee.name} see?</legend>
+                            <legend className="px-1 font-medium">{`Dashboard: what can ${employee.name} see?`}</legend>
                             <div className="flex flex-wrap gap-4 mb-2">
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <input type="radio" name="cards-mode" className="radio radio-sm" checked={cardsMode === "auto"} onChange={() => setCardsMode("auto")} />

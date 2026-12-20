@@ -29,7 +29,7 @@ const MENU = [
     ["/admin/customers", "Customers", ["customers.edit", "pos.sell", "payments.view"], null, FaUsers, "text-sky-500"],
     ["/admin/books", "Books & catalog", ["books.view"], null, FaBook, "text-sky-600"],
     ["/admin/stock", "Stock", ["stock.view"], null, FaBoxes, "text-orange-500"],
-    ["/admin/purchases", "Purchases (stock in)", ["purchases.manage"], null, FaTruckLoading, "text-violet-600"],
+    ["/admin/purchases", "Purchases (stock in)", ["purchases.manage"], "purchases", FaTruckLoading, "text-violet-600"],
     // a dropdown: [key, label, [], null, icon, colour, children]; each child is [path, label, permissions]
     [
         "group:suppliers", "Payment & Suppliers", ["suppliers.view", "supplierPayments.view", "supplierPayments.add"], null, FaHandshake, "text-violet-700",

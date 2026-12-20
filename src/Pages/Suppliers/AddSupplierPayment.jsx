@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { tr } from "../../Providers/LangProvider";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import usePermissions from "../../Hooks/usePermissions";
 import useFormNav from "../../Hooks/useFormNav";
@@ -10,18 +11,21 @@ import LoadingButton from "../../Components/LoadingButton";
 import SupplierPick from "../../Components/Suppliers/SupplierPick";
 import SupplierVoucher from "../../Components/Suppliers/SupplierVoucher";
 import { Page, act, useDocTitle } from "../../Components/Ui";
-import { dateTime, money, requestId, today } from "../../utils/format";
+import { date, dateTime, money, requestId, today } from "../../utils/format";
 
 const METHODS = ["cash", "bank", "bkash", "rocket", "nagad"].map((m) => ({ value: m, label: m }));
+const NEW = "new";
 const Label = ({ title, children, className = "" }) => (
     <label className={`flex flex-col gap-1 ${className}`}>
         <span className="pos-label">{title}</span>
         {children}
     </label>
 );
-const blank = { supplierId: "", billNumber: "", amount: "", discount: "", billDate: "", method: "cash", reference: "", note: "" };
+const blank = { supplierId: "", target: "", billNumber: "", billAmount: "", billDate: "", amount: "", discount: "", method: "cash", reference: "", note: "" };
+const r2 = (n) => Math.round(n * 100) / 100;
 
-// Add a payment to a vendor. Money paid and a negotiated discount both reduce what we owe; the payment date is the day it is saved.
+// Pay a vendor bill by bill. A payment is for ONE thing: an open bill, the opening balance, a brand-new bill, or the vendor's other due.
+// Money paid and a negotiated discount both reduce that bill; whatever is left stays due on it and can be paid any time later.
 const AddSupplierPayment = () => {
     useDocTitle("Add vendor payment");
     const api = useAxiosSecure();
@@ -36,74 +40,118 @@ const AddSupplierPayment = () => {
     const [find, setFind] = useState("");
     const [hi, setHi] = useState(0);
     const rid = useRef(requestId());
+    const prefill = useRef({ done: false });
+    const pending = useRef(null); // a bill just saved: select it as soon as the list has it
     const set = (patch) => setF((cur) => ({ ...cur, ...patch }));
     const canView = can("supplierPayments.view");
 
     const sup = useQuery({ queryKey: ["suppliers"], queryFn: () => api.get("/suppliers").then((r) => r.data) });
     const suppliers = sup.data || [];
     const vendor = suppliers.find((s) => s._id === f.supplierId);
-    const due = vendor?.outstanding ?? 0;
 
-    // arriving from a supplier's page: vendor chosen, and "settle full due" fills the amount
+    // this vendor's bills: open ones, the opening balance, and any other due
+    const led = useQuery({ queryKey: ["vendor-ledger", f.supplierId], queryFn: () => api.get(`/supplier-payments/bills/${f.supplierId}`).then((r) => r.data), enabled: !!f.supplierId });
+    const ledger = led.data;
+    const openBills = (ledger?.bills || []).filter((b) => b.due > 0);
+    const targets = useMemo(() => {
+        if (!ledger) return [{ value: NEW, label: "＋ New bill" }];
+        return [
+            ...openBills.map((b) => ({ value: b._id, label: `Bill ${b.billNumber} · due ${money(b.due)}` })),
+            ...(ledger.opening.due > 0 ? [{ value: "opening", label: `Opening balance · due ${money(ledger.opening.due)}` }] : []),
+            ...(ledger.general.due > 0 ? [{ value: "general", label: `Other due (purchases / production) · ${money(ledger.general.due)}` }] : []),
+            { value: NEW, label: "＋ New bill" },
+        ];
+    }, [ledger]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // choose what to pay: the first open bill, or a new bill when nothing is due (coming from a supplier's page it can be preset)
+    useEffect(() => {
+        if (!ledger) return;
+        if (pending.current) {
+            if (targets.some((t) => t.value === pending.current)) {
+                set({ target: pending.current });
+                pending.current = null;
+            }
+            return;
+        }
+        if (!prefill.current.done && params.get("supplierId") === f.supplierId) {
+            prefill.current.done = true;
+            const want = params.get("newBill") ? NEW : params.get("target") || params.get("billId");
+            const pick = targets.find((t) => t.value === want) ? want : null;
+            if (pick) {
+                const due = pick === "opening" ? ledger.opening.due : pick === "general" ? ledger.general.due : pick === NEW ? 0 : ledger.bills.find((b) => b._id === pick)?.due || 0;
+                set({ target: pick, ...(params.get("pay") === "full" && due > 0 && { amount: String(due) }) });
+                return;
+            }
+        }
+        if (!targets.some((t) => t.value === f.target)) set({ target: targets[0].value });
+    }, [ledger, targets]); // eslint-disable-line react-hooks/exhaustive-deps
+
     useEffect(() => {
         const id = params.get("supplierId");
-        if (!id || !suppliers.length || f.supplierId) return;
-        const s = suppliers.find((x) => x._id === id);
-        if (!s) return;
-        set({ supplierId: id, ...(params.get("pay") === "full" && s.outstanding > 0 && { amount: String(s.outstanding) }) });
-        setTimeout(() => document.getElementById("vp-bill")?.focus(), 80);
-    }, [params, suppliers]); // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => {
-        if (!params.get("supplierId")) setTimeout(() => document.getElementById("vp-vendor")?.focus(), 80);
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+        if (id && suppliers.length && !f.supplierId && suppliers.some((s) => s._id === id)) {
+            set({ supplierId: id });
+            setTimeout(() => document.getElementById("vp-target")?.focus(), 150);
+        } else if (!id) setTimeout(() => document.getElementById("vp-vendor")?.focus(), 80);
+    }, [suppliers]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // this vendor's earlier payments, newest first, each with its own date and time (like the payments list on an invoice)
+    const isNew = f.target === NEW;
+    const chosenBill = openBills.find((b) => b._id === f.target) || (ledger?.bills || []).find((b) => b._id === f.target);
+    const billTotal = isNew ? Number(f.billAmount) || 0 : f.target === "opening" ? ledger?.opening.amount || 0 : chosenBill?.amount || 0;
+    const billDue = isNew ? billTotal : f.target === "opening" ? ledger?.opening.due || 0 : f.target === "general" ? ledger?.general.due || 0 : chosenBill?.due || 0;
+    const amount = Number(f.amount) || 0;
+    const discount = Number(f.discount) || 0;
+    const left = r2(billDue - amount - discount);
+    const billOnly = isNew && !(amount > 0) && !(discount > 0);
+    const capped = f.target !== "general";
+    const problem = !f.supplierId ? "Choose a vendor"
+        : isNew && !f.billNumber.trim() ? "Enter the vendor's bill number"
+        : isNew && !(billTotal > 0) ? "Enter the bill amount"
+        : !billOnly && !(amount > 0 || discount > 0) ? "Enter the amount paid or a discount"
+        : capped && left < 0 ? `This is more than what is due on the bill (${money(billDue)})`
+        : amount > 0 && f.method !== "cash" && !f.reference.trim() ? "Enter the transaction reference" : "";
+
     const hist = useQuery({
         queryKey: ["supplier-payments", "vendor", f.supplierId],
         queryFn: () => api.get("/supplier-payments", { params: { supplierId: f.supplierId, limit: 50 } }).then((r) => r.data),
         enabled: !!f.supplierId && canView,
     });
-    // find a payment by number / vendor / bill no.
     const found = useQuery({
         queryKey: ["supplier-payments", "find", find],
         queryFn: () => api.get("/supplier-payments", { params: { q: find.trim(), limit: 8 } }).then((r) => r.data.items),
         enabled: canView && find.trim().length >= 2,
     });
 
-    const amount = Number(f.amount) || 0;
-    const discount = Number(f.discount) || 0;
-    const after = Math.round((due - amount - discount) * 100) / 100;
-    const problem = !f.supplierId ? "Choose a vendor" : !(amount > 0 || discount > 0) ? "Enter the amount paid or a discount" : amount > 0 && f.method !== "cash" && !f.reference.trim() ? "Enter the transaction reference" : "";
-
     const save = async (e) => {
         e?.preventDefault();
         if (saving) return;
-        if (problem) return toast.error(problem);
-        if (after < 0 && !window.confirm(`This is ${money(-after)} more than the vendor is owed. The extra will show as an advance. Save anyway?`)) return;
+        if (problem) return toast.error(tr(problem));
         setSaving(true);
         const body = {
             requestId: rid.current, supplierId: f.supplierId,
-            ...(f.billNumber.trim() && { billNumber: f.billNumber.trim() }),
-            ...(f.billDate && { billDate: new Date(`${f.billDate}T12:00:00+06:00`).toISOString() }),
+            ...(isNew ? { newBill: { billNumber: f.billNumber.trim(), amount: billTotal, ...(f.billDate && { billDate: new Date(`${f.billDate}T12:00:00+06:00`).toISOString() }) } }
+                : f.target === "opening" || f.target === "general" ? { target: f.target } : { billId: f.target }),
             ...(amount > 0 && { amount, method: f.method, ...(f.reference.trim() && { reference: f.reference.trim() }) }),
             ...(discount > 0 && { discount }),
             ...(f.note.trim() && { note: f.note.trim() }),
         };
-        const r = await act(() => api.post("/supplier-payments", body).then((x) => x.data), "Payment saved");
+        const r = await act(() => api.post("/supplier-payments", body).then((x) => x.data), billOnly ? "Bill saved" : "Payment saved");
         setSaving(false);
         if (!r) return;
         rid.current = requestId();
-        setF({ ...blank });
+        pending.current = billOnly && r.bill ? r.bill._id : null;
+        setF({ ...blank, supplierId: f.supplierId, target: "" });
         qc.invalidateQueries({ queryKey: ["suppliers"] });
+        qc.invalidateQueries({ queryKey: ["vendor-ledger"] });
         qc.invalidateQueries({ queryKey: ["supplier-payments"] });
         qc.invalidateQueries({ queryKey: ["supplier-detail"] });
         qc.invalidateQueries({ queryKey: ["accounts"] });
-        setVoucherId(r.payment._id);
+        if (r.payment) setVoucherId(r.payment._id);
+        else setTimeout(() => document.getElementById("vp-amount")?.focus(), 150); // bill saved: on to paying it
     };
 
     const closeVoucher = () => {
         setVoucherId(null);
-        setTimeout(() => document.getElementById("vp-vendor")?.focus(), 60);
+        setTimeout(() => document.getElementById("vp-target")?.focus(), 60);
     };
 
     const rows = hist.data?.items || [];
@@ -117,7 +165,7 @@ const AddSupplierPayment = () => {
                     <Label title="Find a payment (payment no., vendor name or bill no.) — ↑ ↓ and Enter to open">
                         <input
                             className="input input-bordered input-sm w-full"
-                            placeholder="e.g. VPAY-26-012 or vendor name"
+                            placeholder="e.g. SPAY-26-012 or vendor name"
                             autoComplete="off"
                             value={find}
                             onChange={(e) => { setFind(e.target.value); setHi(0); }}
@@ -148,20 +196,38 @@ const AddSupplierPayment = () => {
                     <h2 className="pos-title">Payment details</h2>
                     <div className="grid sm:grid-cols-2 gap-3 items-start">
                         <Label title="Vendor (supplier) *" className="sm:col-span-2">
-                            <SupplierPick id="vp-vendor" suppliers={suppliers} value={f.supplierId} onChange={(v) => set({ supplierId: v })} onNext={goNext} />
+                            <SupplierPick id="vp-vendor" suppliers={suppliers} value={f.supplierId} onChange={(v) => set({ supplierId: v, target: "", amount: "", discount: "" })} onNext={goNext} />
                         </Label>
-                        <Label title="Vendor bill / memo number">
-                            <input id="vp-bill" data-nav className="input input-bordered input-sm w-full" autoComplete="off" value={f.billNumber} onChange={(e) => set({ billNumber: e.target.value })} onKeyDown={onEnter} />
+                        <Label title="Pay which bill? (↑ ↓ to choose)" className="sm:col-span-2">
+                            <KeySelect id="vp-target" data-nav ariaLabel="Pay which bill" options={targets} value={f.target} onChange={(v) => set({ target: v, amount: "", discount: "" })} onNext={goNext} />
                         </Label>
-                        <Label title="Bill date">
-                            <input data-nav type="date" className="input input-bordered input-sm w-full" max={today()} value={f.billDate} onChange={(e) => set({ billDate: e.target.value })} onKeyDown={onEnter} />
-                        </Label>
-                        <Label title="Amount paid (৳) — F8 = full due">
+                        {isNew && (
+                            <>
+                                <Label title="Vendor bill / memo number *">
+                                    <input data-nav className="input input-bordered input-sm w-full" autoComplete="off" value={f.billNumber} onChange={(e) => set({ billNumber: e.target.value })} onKeyDown={onEnter} />
+                                </Label>
+                                <Label title="Bill amount (৳) *">
+                                    <input data-nav type="number" min="0" step="0.01" className="input input-bordered input-sm w-full" value={f.billAmount} onFocus={(e) => e.target.select()} onChange={(e) => set({ billAmount: e.target.value })} onKeyDown={onEnter} />
+                                </Label>
+                                <Label title="Bill date">
+                                    <input data-nav type="date" className="input input-bordered input-sm w-full" max={today()} value={f.billDate} onChange={(e) => set({ billDate: e.target.value })} onKeyDown={onEnter} />
+                                </Label>
+                            </>
+                        )}
+                        {!isNew && chosenBill && (
+                            <div className="sm:col-span-2 text-sm bg-base-200 rounded-box p-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div><div className="text-black/70">Bill</div><div className="font-semibold">{chosenBill.billNumber}</div></div>
+                                <div><div className="text-black/70">Bill date</div><div className="font-semibold">{date(chosenBill.billDate)}</div></div>
+                                <div><div className="text-black/70">Bill amount</div><div className="font-semibold">{money(chosenBill.amount)}</div></div>
+                                <div><div className="text-black/70">Paid / waived so far</div><div className="font-semibold">{money(chosenBill.paid + chosenBill.discount)}</div></div>
+                            </div>
+                        )}
+                        <Label title="Amount paid now (৳) — F8 = whole due">
                             <input
-                                data-nav type="number" min="0" step="0.01" className="input input-bordered input-sm w-full" value={f.amount}
+                                id="vp-amount" data-nav type="number" min="0" step="0.01" className="input input-bordered input-sm w-full" value={f.amount}
                                 onFocus={(e) => e.target.select()} onChange={(e) => set({ amount: e.target.value })}
                                 onKeyDown={(e) => {
-                                    if (e.key === "F8") { e.preventDefault(); if (due > 0) set({ amount: String(Math.max(0, Math.round((due - discount) * 100) / 100)) }); return; }
+                                    if (e.key === "F8") { e.preventDefault(); if (billDue > 0) set({ amount: String(Math.max(0, r2(billDue - discount))) }); return; }
                                     onEnter(e);
                                 }}
                             />
@@ -183,17 +249,19 @@ const AddSupplierPayment = () => {
                     </div>
                     <div className="text-sm bg-base-200 rounded-box p-3 grid grid-cols-2 gap-y-1">
                         <span>Payment date</span>
-                        <span className="text-right font-medium">Set automatically when saved ({today().split("-").reverse().join("/")})</span>
-                        <span>Due now</span>
-                        <span className="text-right font-medium">{vendor ? money(due) : "—"}</span>
+                        <span className="text-right font-medium">{`Set automatically when saved (${today().split("-").reverse().join("/")})`}</span>
+                        <span>Due on this bill now</span>
+                        <span className="text-right font-medium">{f.supplierId ? money(billDue) : "—"}</span>
                         <span>This payment clears</span>
                         <span className="text-right font-medium">{money(amount + discount)}</span>
-                        <span>Due after</span>
-                        <span className={`text-right font-bold ${after < 0 ? "text-warning" : after > 0 ? "text-error" : ""}`}>{vendor ? (after < 0 ? `advance ${money(-after)}` : money(after)) : "—"}</span>
+                        <span>Still due on this bill (pay later)</span>
+                        <span className={`text-right font-bold ${left > 0 ? "text-error" : left < 0 ? "text-warning" : ""}`}>{f.supplierId ? (left < 0 ? `advance ${money(-left)}` : money(left)) : "—"}</span>
+                        <span>Vendor total due after this</span>
+                        <span className="text-right font-medium">{vendor ? money(r2((vendor.outstanding || 0) + (isNew ? billTotal : 0) - amount - discount)) : "—"}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <LoadingButton className="btn btn-primary btn-sm" loading={saving} loadingText="Saving…">
-                            Save payment (Ctrl+Enter)
+                            {billOnly ? "Save bill only (Ctrl+Enter)" : "Save payment (Ctrl+Enter)"}
                         </LoadingButton>
                         {problem && f.supplierId && <span className="text-xs text-error">{problem}</span>}
                         <span className="text-xs text-black/70">Enter = next box · ↑ ↓ choose in a list · Enter on the last box saves</span>
@@ -208,7 +276,7 @@ const AddSupplierPayment = () => {
                         <>
                             <div className="grid grid-cols-2 gap-2 text-sm">
                                 <div className="bg-base-200 rounded-box p-2"><div className="text-black/70">Total billed</div><div className="font-bold">{money((vendor.openingBalance || 0) + vendor.purchased)}</div></div>
-                                <div className="bg-base-200 rounded-box p-2"><div className="text-black/70">Due</div><div className={`font-bold ${due > 0 ? "text-error" : ""}`}>{money(due)}</div></div>
+                                <div className="bg-base-200 rounded-box p-2"><div className="text-black/70">Due</div><div className={`font-bold ${vendor.outstanding > 0 ? "text-error" : ""}`}>{money(vendor.outstanding)}</div></div>
                             </div>
                             {!canView ? (
                                 <p className="text-xs text-black/70">You do not have permission to see payment history.</p>
