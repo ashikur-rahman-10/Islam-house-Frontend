@@ -77,7 +77,39 @@ const SupplierPaymentView = () => {
                         {p.note && <Row k="Note" v={p.note} />}
                     </tbody>
                 </table>
-                <div className="text-xs mt-2">Prepared by: {p.createdByName || "—"}</div>
+                {p.billRecords?.length > 0 && (
+                    <div className="mt-4">
+                        <div className="font-bold mb-1">{p.billNumber ? `Payment records · Bill ${p.billNumber}` : "Payment records"}</div>
+                        <table className="w-full text-sm border border-black/40 border-collapse">
+                            <thead>
+                                <tr>
+                                    {["Payment no.", "Paid", "Discount", "Account", "Paid date"].map((h) => <th key={h} className="border border-black/40 px-2 py-1 text-left">{h}</th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {p.billRecords.map((r) => (
+                                    <tr key={r._id} className={r._id === p._id ? "font-bold" : ""}>
+                                        <td className="border border-black/40 px-2 py-1">{r.paymentNumber}</td>
+                                        <td className="border border-black/40 px-2 py-1">{money(r.amount)}</td>
+                                        <td className="border border-black/40 px-2 py-1">{money(r.discount)}</td>
+                                        <td className="border border-black/40 px-2 py-1">{r.accountName || (r.amount > 0 ? r.method : "—")}</td>
+                                        <td className="border border-black/40 px-2 py-1 whitespace-nowrap">{dateTime(r.paidAt)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                            <tfoot>
+                                <tr className="font-bold">
+                                    <td className="border border-black/40 px-2 py-1">Total</td>
+                                    <td className="border border-black/40 px-2 py-1">{money(p.billPaid)}</td>
+                                    <td className="border border-black/40 px-2 py-1">{money(p.billDiscount)}</td>
+                                    <td className="border border-black/40 px-2 py-1" colSpan={2}>{p.billDueNow == null ? "" : `Still due on this bill: ${money(p.billDueNow)}`}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                )}
+                <div className="text-xs mt-3">Prepared by: {p.createdByName || "—"}</div>
+                <div className="text-xs mt-1">{`Printed on: ${dateTime(new Date())}`}</div>
                 <div className="flex justify-between mt-10 text-xs">
                     <div className="border-t border-black/50 pt-1 w-40 text-center">Received by (vendor)</div>
                     <div className="border-t border-black/50 pt-1 w-40 text-center">Authorised by</div>

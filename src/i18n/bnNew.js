@@ -130,6 +130,16 @@ const BN_NEW = {
     "Your password is not correct": "আপনার পাসওয়ার্ড সঠিক নয়", "Back up, restore and clear all data (Super Admin only)": "সব ডেটার ব্যাকআপ, পুনরুদ্ধার ও মুছে ফেলা (শুধু সুপার অ্যাডমিন)",
     "← Payment History": "← পেমেন্টের ইতিহাস", "Vendor page": "ভেন্ডরের পাতা", "+ Add another payment (N)": "+ আরেকটি পেমেন্ট যোগ করুন (N)", "Vendor payment": "ভেন্ডর পেমেন্ট", "View": "দেখুন",
 
+    "You sign in with Google, so Google will ask you to confirm once more when you press the button.": "আপনি গুগল দিয়ে সাইন-ইন করেন, তাই বোতাম চাপলে গুগল আরেকবার নিশ্চিত করতে বলবে।",
+    "Please confirm with Google again (a fresh Google sign-in is needed)": "অনুগ্রহ করে আবার গুগল দিয়ে নিশ্চিত করুন (নতুন করে গুগল সাইন-ইন দরকার)", "Please sign in again": "অনুগ্রহ করে আবার সাইন-ইন করুন",
+
+    "Payment records": "পেমেন্টের রেকর্ড", "Account": "অ্যাকাউন্ট", "Paid date": "পরিশোধের তারিখ", "Printed on:": "প্রিন্টের সময়:", "What to back up": "কী কী ব্যাকআপ হবে", "All data": "সব ডেটা",
+    "Download backup (all data)": "ব্যাকআপ ডাউনলোড (সব ডেটা)", "Download backup (selected)": "ব্যাকআপ ডাউনলোড (বাছাই করা)", "This file will replace:": "এই ফাইল যা বদলে দেবে:",
+    "Users (staff and customer logins)": "ইউজার (স্টাফ ও কাস্টমারের লগইন)", "Customers": "কাস্টমার", "Books / products and catalog": "বই / পণ্য ও ক্যাটালগ", "Stock and inventory": "স্টক ও ইনভেন্টরি",
+    "Invoices, sales, returns and quotations": "ইনভয়েস, বিক্রি, রিটার্ন ও কোটেশন", "Suppliers, vendor bills, payments and purchases": "সাপ্লায়ার, ভেন্ডর বিল, পেমেন্ট ও ক্রয়", "Expenses, payment accounts and transactions": "খরচ, পেমেন্ট অ্যাকাউন্ট ও লেনদেন",
+    "Settings and permission presets": "সেটিংস ও পারমিশন প্রিসেট", "Records imported from the old software": "পুরনো সফটওয়্যার থেকে আনা রেকর্ড", "Number counters (invoice, payment, expense numbers)": "নম্বর কাউন্টার (ইনভয়েস, পেমেন্ট, খরচের নম্বর)", "Audit log": "অডিট লগ",
+    "The file has no data to restore": "ফাইলে পুনরুদ্ধার করার মতো ডেটা নেই",
+
     // ---- Vendor payment history ----
     "Print list": "তালিকা প্রিন্ট", "Search vendor / payment no. / bill no.": "ভেন্ডর / পেমেন্ট নং / বিল নং খুঁজুন", "Search vendor payments": "ভেন্ডর পেমেন্ট খুঁজুন", "Vendor payment history": "ভেন্ডর পেমেন্টের ইতিহাস",
     "Payment no.": "পেমেন্ট নং", "Vendor": "ভেন্ডর", "Payments": "পেমেন্ট", "By": "কার দ্বারা",
