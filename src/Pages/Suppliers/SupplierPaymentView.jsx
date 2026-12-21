@@ -52,19 +52,22 @@ const SupplierPaymentView = () => {
                     <div className="text-xs">{[co.address, co.phone].filter(Boolean).join(" · ")}</div>
                     <div className="mt-1 font-semibold tracking-wide">VENDOR PAYMENT VOUCHER</div>
                 </div>
-                <div className="flex justify-between text-sm mt-2">
-                    <div><div className="text-black/70">Payment no.</div><div className="font-bold">{p.paymentNumber}</div></div>
-                    <div className="text-right"><div className="text-black/70">Paid on</div><div className="font-bold">{dateTime(p.paidAt)}</div></div>
-                </div>
-                <div className="mt-2 text-sm">
-                    <div className="text-black/70">Vendor</div>
-                    <div className="font-bold">{p.supplierName}</div>
-                    <div>{[p.supplier?.phone, p.supplier?.address].filter(Boolean).join(" · ")}</div>
+                <div className="grid grid-cols-2 border border-black/40 text-sm mt-3">
+                    {[
+                        ["Payment no.", p.paymentNumber, "", false],
+                        ["Paid on", dateTime(p.paidAt), "", true],
+                        ["Vendor", p.supplierName, [p.supplier?.phone, p.supplier?.address].filter(Boolean).join(" · "), false],
+                        ["Vendor bill / memo no.", p.billNumber || "—", p.billDate ? `Bill date: ${date(p.billDate)}` : "", true],
+                    ].map(([label, value, sub, right]) => (
+                        <div key={label} className={`border border-black/40 px-3 py-2 min-w-0 ${right ? "text-right" : ""}`}>
+                            <div className="text-[11px] uppercase tracking-wide text-black/60 leading-tight">{label}</div>
+                            <div className="font-bold leading-snug break-words">{value}</div>
+                            {sub && <div className="text-xs leading-snug break-words">{sub}</div>}
+                        </div>
+                    ))}
                 </div>
                 <table className="w-full text-sm mt-3">
                     <tbody>
-                        <Row k="Vendor bill / memo no." v={p.billNumber} />
-                        <Row k="Bill date" v={p.billDate ? date(p.billDate) : ""} />
                         {p.billAmount != null && <Row k="Bill total" v={money(p.billAmount)} />}
                         <Row k="Bill amount settled" v={money(p.amount + (p.discount || 0))} />
                         <Row k="Discount (negotiated)" v={money(p.discount || 0)} />

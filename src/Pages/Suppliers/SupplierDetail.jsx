@@ -37,6 +37,7 @@ const SupplierDetail = () => {
                 <>
                     <Link to="/admin/suppliers" className="btn btn-sm">← All suppliers</Link>
                     {can("suppliers.edit") && <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>Edit name & details</button>}
+                    <Link to={`/admin/suppliers/${s._id}/statement`} className="btn btn-sm">Print statement</Link>
                     {canPay && <button type="button" className="btn btn-sm btn-primary" onClick={() => go()}>+ Add payment</button>}
                     {canPay && <button type="button" className="btn btn-sm btn-secondary" onClick={() => go("&newBill=1")}>+ Add bill</button>}
                 </>

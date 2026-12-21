@@ -35,7 +35,7 @@ createRoot(document.getElementById('root')).render(
             <ThemeApplier />
             <SavingBar />
             <App />
-            <Toaster position="top-right" />
+            <Toaster position="top-center" containerStyle={{ top: 16 }} toastOptions={{ duration: 3500 }} />
           </CartProvider>
           </LangProvider>
         </AuthProvider>

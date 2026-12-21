@@ -140,6 +140,15 @@ const BN_NEW = {
     "Settings and permission presets": "সেটিংস ও পারমিশন প্রিসেট", "Records imported from the old software": "পুরনো সফটওয়্যার থেকে আনা রেকর্ড", "Number counters (invoice, payment, expense numbers)": "নম্বর কাউন্টার (ইনভয়েস, পেমেন্ট, খরচের নম্বর)", "Audit log": "অডিট লগ",
     "The file has no data to restore": "ফাইলে পুনরুদ্ধার করার মতো ডেটা নেই",
 
+    "Sales & Customers": "বিক্রি ও কাস্টমার", "Books & Stock": "বই ও স্টক", "Online orders": "অনলাইন অর্ডার",
+    "Print statement": "স্টেটমেন্ট প্রিন্ট", "Vendor statement": "ভেন্ডর স্টেটমেন্ট", "VENDOR STATEMENT": "ভেন্ডর স্টেটমেন্ট", "Particulars": "বিবরণ", "Balance due": "বাকি", "Balance brought forward": "আগের জের",
+    "No entries in this period": "এই সময়ে কোনো এন্ট্রি নেই", "Vendor signature": "ভেন্ডরের স্বাক্ষর", "Period": "সময়কাল", "← Vendor page": "← ভেন্ডরের পাতা", "Total": "মোট",
+
+    "View orders": "অর্ডারগুলো দেখুন",
+
+    "Confirm order": "অর্ডার নিশ্চিত করুন", "Start processing": "প্রসেসিং শুরু করুন", "Mark shipped": "পাঠানো হয়েছে", "Mark delivered": "পৌঁছেছে", "Cancel order": "অর্ডার বাতিল", "← All orders": "← সব অর্ডার",
+    "No orders for this period": "এই সময়ে কোনো অর্ডার নেই", "NEW": "নতুন", "New": "নতুন", "Confirmed": "নিশ্চিত", "Processing": "প্রসেসিং", "Shipped": "পাঠানো হয়েছে", "Delivered": "পৌঁছেছে", "Cancelled": "বাতিল", "Details": "বিস্তারিত", "Invoice": "ইনভয়েস",
+
     // ---- Vendor payment history ----
     "Print list": "তালিকা প্রিন্ট", "Search vendor / payment no. / bill no.": "ভেন্ডর / পেমেন্ট নং / বিল নং খুঁজুন", "Search vendor payments": "ভেন্ডর পেমেন্ট খুঁজুন", "Vendor payment history": "ভেন্ডর পেমেন্টের ইতিহাস",
     "Payment no.": "পেমেন্ট নং", "Vendor": "ভেন্ডর", "Payments": "পেমেন্ট", "By": "কার দ্বারা",

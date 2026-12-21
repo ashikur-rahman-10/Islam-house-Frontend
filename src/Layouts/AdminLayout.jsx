@@ -1,8 +1,12 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { tr } from "../Providers/LangProvider";
+import useAxiosSecure from "../Hooks/useAxiosSecure";
 import {
     FaBook, FaBoxes, FaBullhorn, FaCashRegister, FaChartLine, FaClipboardList, FaCog, FaCreditCard, FaDatabase, FaFileInvoiceDollar,
-    FaHandHoldingUsd, FaHandshake, FaHistory, FaHome, FaListAlt, FaMoneyBillWave, FaReceipt, FaShoppingBasket, FaSignOutAlt, FaStore, FaToggleOn,
+    FaBell, FaHandHoldingUsd, FaHandshake, FaHistory, FaHome, FaListAlt, FaMoneyBillWave, FaReceipt, FaShoppingBasket, FaSignOutAlt, FaStore, FaToggleOn,
     FaTruckLoading, FaUndoAlt, FaUser, FaUsers, FaUserTie, FaWallet,
 } from "react-icons/fa";
 import usePermissions from "../Hooks/usePermissions";
@@ -17,20 +21,31 @@ import LangToggle from "../Components/LangToggle";
 const MENU = [
     ["/admin", "Dashboard", ["reports.financial", "reports.sales"], null, FaHome, "text-emerald-600"],
     ["/pos", "POS", ["pos.sell"], null, FaCashRegister, "text-green-600"],
-    ["/admin/invoices", "Selling Invoice", ["sales.viewAll", "sales.viewOwn", "payments.view"], null, FaFileInvoiceDollar, "text-blue-600"],
-    ["/admin/dues", "Customer dues", ["payments.collect", "payments.collectOwn", "payments.view"], null, FaHandHoldingUsd, "text-red-500"],
-    ["/admin/returns", "Returns", ["payments.collect"], null, FaUndoAlt, "text-orange-500"],
-    ["/admin/payments", "Customer payments", ["payments.view", "payments.collect"], null, FaCreditCard, "text-green-600"],
+    ["/admin/orders", "Online orders", ["orders.manage"], null, FaShoppingBasket, "text-pink-500"], // right after POS; shows a count badge when new orders arrive
+    // a dropdown: [key, label, any-of-the-children's permissions, feature, icon, colour, children]; each child is [path, label, permissions]
+    [
+        "group:sales", "Sales & Customers", ["sales.viewAll", "sales.viewOwn", "payments.view", "payments.collect", "payments.collectOwn", "customers.edit", "pos.sell"], null, FaFileInvoiceDollar, "text-blue-600",
+        [
+            ["/admin/invoices", "Selling Invoice", ["sales.viewAll", "sales.viewOwn", "payments.view"]],
+            ["/admin/dues", "Customer dues", ["payments.collect", "payments.collectOwn", "payments.view"]],
+            ["/admin/returns", "Returns", ["payments.collect"]],
+            ["/admin/payments", "Customer payments", ["payments.view", "payments.collect"]],
+            ["/admin/customers", "Customers", ["customers.edit", "pos.sell", "payments.view"]],
+        ],
+    ],
+    [
+        "group:books", "Books & Stock", ["books.view", "stock.view", "books.manage"], null, FaBook, "text-sky-600",
+        [
+            ["/admin/books", "Books & catalog", ["books.view"]],
+            ["/admin/stock", "Stock", ["stock.view"]],
+            ["/admin/catalog", "Names & categories", ["books.manage"]],
+        ],
+    ],
     ["/admin/expenses", "Expenses", ["expenses.view", "expenses.manage"], null, FaReceipt, "text-amber-600"],
     ["/admin/accounts", "Accounts", ["payments.view", "expenses.view"], null, FaWallet, "text-indigo-600"],
     ["/admin/statement", "Income & expense", ["profit.view"], null, FaMoneyBillWave, "text-lime-600"],
     ["/admin/quotations", "Quotations", ["quotations.create", "quotations.viewAll", "quotations.approve", "quotations.convert"], "quotations", FaClipboardList, "text-teal-600"],
-    ["/admin/orders", "Online orders", ["orders.manage"], null, FaShoppingBasket, "text-pink-500"],
-    ["/admin/customers", "Customers", ["customers.edit", "pos.sell", "payments.view"], null, FaUsers, "text-sky-500"],
-    ["/admin/books", "Books & catalog", ["books.view"], null, FaBook, "text-sky-600"],
-    ["/admin/stock", "Stock", ["stock.view"], null, FaBoxes, "text-orange-500"],
     ["/admin/purchases", "Purchases (stock in)", ["purchases.manage"], "purchases", FaTruckLoading, "text-violet-600"],
-    // a dropdown: [key, label, [], null, icon, colour, children]; each child is [path, label, permissions]
     [
         "group:suppliers", "Payment & Suppliers", ["suppliers.view", "supplierPayments.view", "supplierPayments.add"], null, FaHandshake, "text-violet-700",
         [
@@ -43,7 +58,6 @@ const MENU = [
     ["/admin/employees", "Employees", ["employees.manage"], null, FaUserTie, "text-fuchsia-600"],
     ["/admin/move-data", "Move old data", ["settings.manage"], null, FaDatabase, "text-slate-500"],
     ["/admin/settings", "Settings", ["settings.view"], null, FaCog, "text-gray-500"],
-    ["/admin/catalog", "Names & categories", ["books.manage"], null, FaListAlt, "text-rose-500"],
     ["/admin/banners", "Banners", ["banners.manage"], "banners", FaBullhorn, "text-orange-600"],
     ["/admin/features", "Features", ["features.manage"], null, FaToggleOn, "text-purple-600"],
     ["/admin/audit", "Audit logs", ["audit.view", "audit.viewLimited"], null, FaHistory, "text-stone-500"],
@@ -55,6 +69,20 @@ const AdminLayout = () => {
     const { L } = useSite();
     const { enabled } = useFeatures();
     const { pathname } = useLocation();
+    const api = useAxiosSecure();
+    // new online orders = orders still in "placed" (not confirmed yet). Checked every 15 seconds, also while the tab is in the background.
+    // They stay in the menu badge and the banner until someone confirms (or cancels) them.
+    const pendingQ = useQuery({
+        queryKey: ["orders-new"], queryFn: () => api.get("/orders", { params: { status: "placed", limit: 5 } }).then((r) => r.data),
+        enabled: can("orders.manage"), refetchInterval: 15000, refetchIntervalInBackground: true, refetchOnWindowFocus: true,
+    });
+    const newOrders = pendingQ.data?.total || 0;
+    const pendingList = pendingQ.data?.items || [];
+    const seen = useRef(null);
+    useEffect(() => {
+        if (seen.current !== null && newOrders > seen.current) toast(tr(`${newOrders - seen.current} new online order(s) arrived`), { icon: "🔔" });
+        seen.current = newOrders;
+    }, [newOrders]);
     const items = MENU.filter(([, , perms, feature]) => can(...perms) && (!feature || enabled(feature)));
     return (
         <div className="admin-area drawer lg:drawer-open bg-base-200 min-h-screen">
@@ -62,9 +90,17 @@ const AdminLayout = () => {
             <div className="drawer-content">
                 <div className="navbar bg-primary text-primary-content shadow-md lg:hidden">
                     <label htmlFor="admin-drawer" className="btn btn-ghost text-lg">☰ Menu</label>
-                    <div className="ml-auto flex items-center gap-2"><LangToggle compact /><ThemeToggle compact iconOnly /></div>
+                    <div className="ml-auto flex items-center gap-2">{can("orders.manage") && <Link to="/admin/orders" className="btn btn-ghost btn-sm relative" aria-label="Online orders"><FaBell />{newOrders > 0 && <span className="badge badge-error badge-xs text-white absolute -top-1 -right-1">{newOrders > 99 ? "99+" : newOrders}</span>}</Link>}<LangToggle compact /><ThemeToggle compact iconOnly /></div>
                 </div>
-                <Outlet />
+                {newOrders > 0 && (
+                        <div role="alert" className="alert alert-warning rounded-none shadow-sm flex flex-wrap items-center gap-2 py-2">
+                            <FaBell className="animate-pulse" />
+                            <span className="font-semibold">{`🔔 ${newOrders} new online order(s) waiting to be confirmed`}</span>
+                            <span className="text-xs opacity-80">{pendingList.slice(0, 3).map((o) => o.orderNumber).join(" · ")}{newOrders > 3 ? " …" : ""}</span>
+                            <Link to="/admin/orders?status=placed" className="btn btn-xs btn-neutral ml-auto">View orders</Link>
+                        </div>
+                    )}
+                    <Outlet />
             </div>
             <div className="drawer-side z-30">
                 <label htmlFor="admin-drawer" className="drawer-overlay" />
@@ -88,16 +124,17 @@ const AdminLayout = () => {
                                 </summary>
                                 <ul>
                                     {children.filter(([, , perms]) => can(...perms)).map(([p, l]) => (
-                                        <li key={p}><NavLink to={p} end>{l}</NavLink></li>
+                                        <li key={p}><NavLink to={p} end>{p === "/admin/books" ? `${L.items} & catalog` : l}</NavLink></li>
                                     ))}
                                 </ul>
                             </details>
                         </li>
                     ) : (
                         <li key={to}>
-                            <NavLink to={to} end={to === "/admin" || to === "/pos"} className="gap-3">
+                            <NavLink to={to} end={to === "/admin" || to === "/pos"} className={`gap-3 ${to === "/admin/orders" && newOrders > 0 ? "bg-error/10 font-semibold" : ""}`}>
                                 <Icon className={`text-xl shrink-0 ${color}`} />
-                                <span>{to === "/admin/books" ? `${L.items} & catalog` : label}</span>
+                                <span className="flex-1">{label}</span>
+                                {to === "/admin/orders" && newOrders > 0 && <span className="badge badge-error badge-sm text-white animate-pulse" aria-label={`${newOrders} new orders`}>{newOrders > 99 ? "99+" : newOrders}</span>}
                             </NavLink>
                         </li>
                     ))}

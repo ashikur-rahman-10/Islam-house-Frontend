@@ -31,6 +31,8 @@ const Purchases = L(() => import('./Pages/Purchases/Purchases'));
 const Suppliers = L(() => import('./Pages/Suppliers/Suppliers'));
 const SupplierDetail = L(() => import('./Pages/Suppliers/SupplierDetail'));
 const AddSupplierPayment = L(() => import('./Pages/Suppliers/AddSupplierPayment'));
+const SupplierStatement = L(() => import('./Pages/Suppliers/SupplierStatement'));
+const OrderView = L(() => import('./Pages/Admin/OrderView'));
 const SupplierPayments = L(() => import('./Pages/Suppliers/SupplierPayments'));
 const SupplierPaymentView = L(() => import('./Pages/Suppliers/SupplierPaymentView'));
 const AdminOrders = L(() => import('./Pages/Admin/Orders'));
@@ -90,6 +92,7 @@ export default function App() {
           <Route path="returns" element={<P any={['payments.collect']}><Returns /></P>} />
           <Route path="purchases" element={<P any={['purchases.manage']}><Purchases /></P>} />
           <Route path="suppliers" element={<P any={['suppliers.view']}><Suppliers /></P>} />
+          <Route path="suppliers/:id/statement" element={<P any={['suppliers.view']}><SupplierStatement /></P>} />
           <Route path="suppliers/:id" element={<P any={['suppliers.view']}><SupplierDetail /></P>} />
           <Route path="supplier-payments" element={<P any={['supplierPayments.view']}><SupplierPayments /></P>} />
           <Route path="supplier-payments/new" element={<P any={['supplierPayments.add']}><AddSupplierPayment /></P>} />
@@ -97,6 +100,7 @@ export default function App() {
           <Route path="statement" element={<P any={['profit.view']}><Statement /></P>} />
           <Route path="move-data" element={<P any={['settings.manage']}><MoveOldData /></P>} />
           <Route path="orders" element={<P any={['orders.manage']}><AdminOrders /></P>} />
+          <Route path="orders/:id" element={<P any={['orders.manage']}><OrderView /></P>} />
           <Route path="invoices" element={<P any={['sales.viewAll', 'sales.viewOwn', 'payments.view']}><Invoices /></P>} />
           <Route path="invoices/:number" element={<P any={['sales.viewAll', 'sales.viewOwn', 'payments.view']}><InvoiceView /></P>} />
           <Route path="dues" element={<P any={['payments.collect', 'payments.collectOwn', 'payments.view']}><Dues /></P>} />

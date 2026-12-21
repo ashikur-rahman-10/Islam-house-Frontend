@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -20,10 +20,20 @@ export default function Checkout() {
   const rid = useRef(requestId()); // same id on retry => the server never creates two orders
   const settings = useQuery({ queryKey: ['public-settings'], queryFn: fetchPublicSettings });
   const me = useQuery({ queryKey: ['me-customer'], queryFn: () => api.get('/customers/me').then((r) => r.data) });
-  const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, watch, setValue, getValues, formState: { errors, isSubmitting } } = useForm({
     defaultValues: { name: user?.name || '', phone: user?.phone || '', area: 'Dhaka', paymentMethod: 'cod' },
   });
   const area = watch('area'); const method = watch('paymentMethod');
+  // the customer's default saved address (else the first one) fills the form by itself; nothing they already typed is overwritten
+  const saved = me.data?.addresses || [];
+  const defaultIdx = Math.max(0, saved.findIndex((a) => a.isDefault));
+  useEffect(() => {
+    if (!me.data) return;
+    const a = saved[defaultIdx];
+    if (a && !getValues('address')) { setValue('address', a.address || ''); setValue('area', a.area || 'Dhaka'); }
+    if (!getValues('name') && me.data.name) setValue('name', me.data.name);
+    if (!getValues('phone') && me.data.phone) setValue('phone', me.data.phone);
+  }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const accounts = settings.data?.paymentAccounts || [];
   const methodAccounts = accounts.filter((a) => a.method === method);
   const accountId = watch('paymentAccountId') || (methodAccounts.length === 1 ? methodAccounts[0].id : '');
@@ -63,7 +73,7 @@ export default function Checkout() {
         <h1 className="text-xl font-bold">Delivery details</h1>
         {me.data?.addresses?.length > 0 && (
           <Field label="Saved addresses">
-            <select className="select select-bordered w-full" defaultValue="" onChange={(e) => { const a = me.data.addresses[Number(e.target.value)]; if (a) { setValue('address', a.address); setValue('area', a.area || 'Dhaka'); } }}>
+            <select className="select select-bordered w-full" defaultValue={String(defaultIdx)} onChange={(e) => { const a = me.data.addresses[Number(e.target.value)]; if (a) { setValue('address', a.address); setValue('area', a.area || 'Dhaka'); } }}>
               <option value="">Choose a saved address…</option>
               {me.data.addresses.map((a, i) => <option key={i} value={i}>{a.label || 'Address'}: {a.address}</option>)}
             </select>
