@@ -118,6 +118,18 @@ const BN_NEW = {
     "Bill not found for this supplier": "এই সাপ্লায়ারের এই বিল পাওয়া যায়নি", "Choose one thing to pay: a bill, the opening balance, a new bill or a general payment": "একটি জিনিসের পেমেন্ট বেছে নিন: বিল, শুরুর বাকি, নতুন বিল বা সাধারণ পেমেন্ট",
     "unpaid": "অপরিশোধিত", "partial": "আংশিক", "paid": "পরিশোধিত",
 
+
+    // ---- Data backup / restore / clear ----
+    "Data backup": "ডেটা ব্যাকআপ", "1. Back up (download a .json file)": "১. ব্যাকআপ (.json ফাইল ডাউনলোড)", "Download backup": "ব্যাকআপ ডাউনলোড", "Backup file saved": "ব্যাকআপ ফাইল সংরক্ষিত হয়েছে",
+    "Saves every record: books, sales, customers, suppliers, payments, expenses, accounts, settings and staff accounts. Keep the file private, because it also holds staff password hashes. It is safe to do this at any time.": "সব রেকর্ড সেভ হয়: বই, বিক্রি, কাস্টমার, সাপ্লায়ার, পেমেন্ট, খরচ, অ্যাকাউন্ট, সেটিংস ও স্টাফ অ্যাকাউন্ট। ফাইলটি গোপন রাখুন, কারণ এতে স্টাফের পাসওয়ার্ড হ্যাশও থাকে। এটি যেকোনো সময় করা নিরাপদ।",
+    "2. Restore from a backup file": "২. ব্যাকআপ ফাইল থেকে পুনরুদ্ধার", "Replaces ALL current data with the file's data. Everyone is signed out afterwards. Sign in with an account that exists in the backup.": "বর্তমান সব ডেটা ফাইলের ডেটা দিয়ে বদলে যাবে। এরপর সবাই সাইন-আউট হবে। ব্যাকআপে আছে এমন অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।",
+    "Type RESTORE to confirm": "নিশ্চিত করতে RESTORE লিখুন", "Your password": "আপনার পাসওয়ার্ড", "Restore now": "এখনই পুনরুদ্ধার করুন", "Restoring…": "পুনরুদ্ধার হচ্ছে…", "Saving…": "সংরক্ষণ হচ্ছে…",
+    "Data restored. Please sign in again.": "ডেটা পুনরুদ্ধার হয়েছে। অনুগ্রহ করে আবার সাইন-ইন করুন।", "This is not a backup file made by this system": "এটি এই সিস্টেমের তৈরি ব্যাকআপ ফাইল নয়", "Could not read this file": "ফাইলটি পড়া যায়নি",
+    "3. Clear all data": "৩. সব ডেটা মুছে ফেলুন", "Deletes every sale, invoice, product, customer, supplier, payment, expense, stock record and number counter, so you can start fresh. Kept: staff accounts, settings, permission presets and the audit log. Payment accounts stay but start from zero. This cannot be undone.": "সব বিক্রি, ইনভয়েস, পণ্য, কাস্টমার, সাপ্লায়ার, পেমেন্ট, খরচ, স্টকের রেকর্ড ও নম্বর কাউন্টার মুছে যাবে, যাতে নতুন করে শুরু করা যায়। থাকবে: স্টাফ অ্যাকাউন্ট, সেটিংস, পারমিশন প্রিসেট ও অডিট লগ। পেমেন্ট অ্যাকাউন্ট থাকবে কিন্তু শূন্য থেকে শুরু হবে। এটি ফেরানো যাবে না।",
+    "I have downloaded a backup and I want to delete everything": "আমি ব্যাকআপ ডাউনলোড করেছি এবং সবকিছু মুছতে চাই", "Type DELETE ALL DATA to confirm": "নিশ্চিত করতে DELETE ALL DATA লিখুন", "Delete all data": "সব ডেটা মুছুন", "Deleting…": "মুছে ফেলা হচ্ছে…", "All data cleared": "সব ডেটা মুছে ফেলা হয়েছে",
+    "Your password is not correct": "আপনার পাসওয়ার্ড সঠিক নয়", "Back up, restore and clear all data (Super Admin only)": "সব ডেটার ব্যাকআপ, পুনরুদ্ধার ও মুছে ফেলা (শুধু সুপার অ্যাডমিন)",
+    "← Payment History": "← পেমেন্টের ইতিহাস", "Vendor page": "ভেন্ডরের পাতা", "+ Add another payment (N)": "+ আরেকটি পেমেন্ট যোগ করুন (N)", "Vendor payment": "ভেন্ডর পেমেন্ট", "View": "দেখুন",
+
     // ---- Vendor payment history ----
     "Print list": "তালিকা প্রিন্ট", "Search vendor / payment no. / bill no.": "ভেন্ডর / পেমেন্ট নং / বিল নং খুঁজুন", "Search vendor payments": "ভেন্ডর পেমেন্ট খুঁজুন", "Vendor payment history": "ভেন্ডর পেমেন্টের ইতিহাস",
     "Payment no.": "পেমেন্ট নং", "Vendor": "ভেন্ডর", "Payments": "পেমেন্ট", "By": "কার দ্বারা",

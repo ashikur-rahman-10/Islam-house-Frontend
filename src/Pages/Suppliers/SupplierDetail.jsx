@@ -5,7 +5,6 @@ import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import usePermissions from "../../Hooks/usePermissions";
 import { Badge, DataTable, ErrorBox, Page, Spinner, Stat, useDocTitle } from "../../Components/Ui";
 import SupplierModal from "./SupplierModal";
-import SupplierVoucher from "../../Components/Suppliers/SupplierVoucher";
 import { date, dateTime, money } from "../../utils/format";
 
 // One supplier: totals, due, bills, and every payment (each with date and time). Due can be settled in part or in full.
@@ -16,7 +15,6 @@ const SupplierDetail = () => {
     const nav = useNavigate();
     const { can } = usePermissions();
     const [editing, setEditing] = useState(false);
-    const [openId, setOpenId] = useState(null);
     const { data, isLoading, error, refetch } = useQuery({ queryKey: ["supplier-detail", id], queryFn: () => api.get(`/suppliers/${id}`).then((r) => r.data) });
     useDocTitle(data?.supplier?.name || "Supplier");
     if (isLoading) return <Spinner />;
@@ -79,7 +77,7 @@ const SupplierDetail = () => {
                     rows={payments}
                     empty="No payment yet"
                     columns={[
-                        { key: "paymentNumber", label: "Payment no." },
+                        { key: "paymentNumber", label: "Payment no.", render: (p) => <Link to={`/admin/supplier-payments/${p._id}`} className="link link-primary font-medium">{p.paymentNumber}</Link> },
                         { key: "paidAt", label: "Date & time", render: (p) => dateTime(p.paidAt) },
                         { key: "billNumber", label: "Bill no." },
                         { key: "amount", label: "Paid", render: (p) => money(p.amount) },
@@ -87,7 +85,7 @@ const SupplierDetail = () => {
                         { key: "method", label: "Method" },
                         { key: "dueAfter", label: "Due after", render: (p) => (p.dueAfter == null ? "—" : money(p.dueAfter)) },
                         { key: "createdByName", label: "By" },
-                        { key: "act", label: "", render: (p) => <button type="button" className="btn btn-xs" onClick={() => setOpenId(p._id)}>View</button> },
+                        { key: "act", label: "", render: (p) => <Link to={`/admin/supplier-payments/${p._id}`} className="btn btn-xs">View</Link> },
                     ]}
                 />
             )}
@@ -104,7 +102,6 @@ const SupplierDetail = () => {
                 ]}
             />
             {editing && <SupplierModal supplier={s} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); qc.invalidateQueries({ queryKey: ["supplier-detail", id] }); qc.invalidateQueries({ queryKey: ["suppliers"] }); }} />}
-            {openId && <SupplierVoucher id={openId} onClose={() => setOpenId(null)} />}
         </Page>
     );
 };

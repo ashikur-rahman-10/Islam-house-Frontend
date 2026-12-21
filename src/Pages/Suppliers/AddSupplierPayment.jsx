@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { tr } from "../../Providers/LangProvider";
@@ -9,7 +9,6 @@ import useFormNav from "../../Hooks/useFormNav";
 import KeySelect from "../../Components/POS/KeySelect";
 import LoadingButton from "../../Components/LoadingButton";
 import SupplierPick from "../../Components/Suppliers/SupplierPick";
-import SupplierVoucher from "../../Components/Suppliers/SupplierVoucher";
 import { Page, act, useDocTitle } from "../../Components/Ui";
 import { date, dateTime, money, requestId, today } from "../../utils/format";
 
@@ -32,11 +31,11 @@ const AddSupplierPayment = () => {
     const qc = useQueryClient();
     const { can } = usePermissions();
     const [params] = useSearchParams();
+    const nav = useNavigate();
     const formRef = useRef(null);
     const { goNext, onEnter, onFormKeyDown } = useFormNav(formRef);
     const [f, setF] = useState(blank);
     const [saving, setSaving] = useState(false);
-    const [voucherId, setVoucherId] = useState(null);
     const [find, setFind] = useState("");
     const [hi, setHi] = useState(0);
     const rid = useRef(requestId());
@@ -56,14 +55,14 @@ const AddSupplierPayment = () => {
     const targets = useMemo(() => {
         if (!ledger) return [{ value: NEW, label: "＋ New bill" }];
         return [
+            { value: NEW, label: "＋ New bill" },
             ...openBills.map((b) => ({ value: b._id, label: `Bill ${b.billNumber} · due ${money(b.due)}` })),
             ...(ledger.opening.due > 0 ? [{ value: "opening", label: `Opening balance · due ${money(ledger.opening.due)}` }] : []),
             ...(ledger.general.due > 0 ? [{ value: "general", label: `Other due (purchases / production) · ${money(ledger.general.due)}` }] : []),
-            { value: NEW, label: "＋ New bill" },
         ];
     }, [ledger]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // choose what to pay: the first open bill, or a new bill when nothing is due (coming from a supplier's page it can be preset)
+    // choose what to pay: "New bill" is on top and is the default (coming from a supplier's page the bill can be preset)
     useEffect(() => {
         if (!ledger) return;
         if (pending.current) {
@@ -145,13 +144,8 @@ const AddSupplierPayment = () => {
         qc.invalidateQueries({ queryKey: ["supplier-payments"] });
         qc.invalidateQueries({ queryKey: ["supplier-detail"] });
         qc.invalidateQueries({ queryKey: ["accounts"] });
-        if (r.payment) setVoucherId(r.payment._id);
+        if (r.payment) nav(`/admin/supplier-payments/${r.payment._id}`); // the saved payment opens as its own page (print from there)
         else setTimeout(() => document.getElementById("vp-amount")?.focus(), 150); // bill saved: on to paying it
-    };
-
-    const closeVoucher = () => {
-        setVoucherId(null);
-        setTimeout(() => document.getElementById("vp-target")?.focus(), 60);
     };
 
     const rows = hist.data?.items || [];
@@ -172,7 +166,7 @@ const AddSupplierPayment = () => {
                             onKeyDown={(e) => {
                                 if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(h + 1, results.length - 1)); }
                                 else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
-                                else if (e.key === "Enter" && results[hi]) { e.preventDefault(); setVoucherId(results[hi]._id); setFind(""); }
+                                else if (e.key === "Enter" && results[hi]) { e.preventDefault(); nav(`/admin/supplier-payments/${results[hi]._id}`); }
                                 else if (e.key === "Escape") setFind("");
                             }}
                         />
@@ -180,7 +174,7 @@ const AddSupplierPayment = () => {
                     {find.trim().length >= 2 && (
                         <ul className="absolute z-20 left-3 right-3 mt-1 bg-white border border-base-300 shadow-lg rounded-box p-1 max-h-72 overflow-auto">
                             {results.map((p, n) => (
-                                <li key={p._id} onMouseEnter={() => setHi(n)} onMouseDown={(e) => { e.preventDefault(); setVoucherId(p._id); setFind(""); }} className={`flex justify-between gap-2 px-3 py-2 rounded-md cursor-pointer ${n === hi ? "bg-primary text-primary-content" : ""}`}>
+                                <li key={p._id} onMouseEnter={() => setHi(n)} onMouseDown={(e) => { e.preventDefault(); nav(`/admin/supplier-payments/${p._id}`); }} className={`flex justify-between gap-2 px-3 py-2 rounded-md cursor-pointer ${n === hi ? "bg-primary text-primary-content" : ""}`}>
                                     <span>{p.paymentNumber} · {p.supplierName}</span>
                                     <span className="text-sm">{money(p.amount)} · {dateTime(p.paidAt)}</span>
                                 </li>
@@ -191,11 +185,11 @@ const AddSupplierPayment = () => {
                 </div>
             )}
 
-            <div className="grid lg:grid-cols-5 gap-4 items-start">
-                <form ref={formRef} onSubmit={save} onKeyDown={onFormKeyDown} className="pos-card text-black space-y-3 lg:col-span-3" data-theme="light">
+            <div className="space-y-4">
+                <form ref={formRef} onSubmit={save} onKeyDown={onFormKeyDown} className="pos-card text-black space-y-3" data-theme="light">
                     <h2 className="pos-title">Payment details</h2>
-                    <div className="grid sm:grid-cols-2 gap-3 items-start">
-                        <Label title="Vendor (supplier) *" className="sm:col-span-2">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
+                        <Label title="Vendor (supplier) *" className="sm:col-span-2 lg:col-span-1">
                             <SupplierPick id="vp-vendor" suppliers={suppliers} value={f.supplierId} onChange={(v) => set({ supplierId: v, target: "", amount: "", discount: "" })} onNext={goNext} />
                         </Label>
                         <Label title="Pay which bill? (↑ ↓ to choose)" className="sm:col-span-2">
@@ -268,7 +262,7 @@ const AddSupplierPayment = () => {
                     </div>
                 </form>
 
-                <section className="pos-card text-black lg:col-span-2 space-y-2" data-theme="light">
+                <section className="pos-card text-black space-y-2" data-theme="light">
                     <h2 className="pos-title">{vendor ? `${vendor.name} — payments` : "Vendor payments"}</h2>
                     {!vendor ? (
                         <p className="text-sm text-black/70">Choose a vendor to see what is due and every earlier payment, with its date and time.</p>
@@ -289,7 +283,7 @@ const AddSupplierPayment = () => {
                                         <tbody>
                                             {rows.map((p) => (
                                                 <tr key={p._id} className="hover">
-                                                    <td><button type="button" className="link link-primary" onClick={() => setVoucherId(p._id)}>{p.paymentNumber}</button></td>
+                                                    <td><Link className="link link-primary" to={`/admin/supplier-payments/${p._id}`}>{p.paymentNumber}</Link></td>
                                                     <td className="whitespace-nowrap">{dateTime(p.paidAt)}</td>
                                                     <td>{p.billNumber || "—"}</td>
                                                     <td className="text-right">{money(p.amount)}</td>
@@ -306,7 +300,6 @@ const AddSupplierPayment = () => {
                     )}
                 </section>
             </div>
-            {voucherId && <SupplierVoucher id={voucherId} onClose={closeVoucher} />}
         </Page>
     );
 };

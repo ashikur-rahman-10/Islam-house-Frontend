@@ -6,7 +6,6 @@ import usePermissions from "../../Hooks/usePermissions";
 import { DataTable, ErrorBox, Page, Pager, Stat, useDocTitle } from "../../Components/Ui";
 import { SkeletonTable } from "../../Components/Skeleton";
 import DateFilter, { dateLabel, dateParams } from "../../Components/DateFilter";
-import SupplierVoucher from "../../Components/Suppliers/SupplierVoucher";
 import { fetchPublicSettings } from "../../api/booksApi";
 import { date, dateTime, money } from "../../utils/format";
 
@@ -19,7 +18,6 @@ const SupplierPayments = () => {
     const [range, setRange] = useState({ from: "", to: "", quick: "" }); // starts on "all time"
     const [search, setSearch] = useState("");
     const [term, setTerm] = useState("");
-    const [openId, setOpenId] = useState(null);
     const [printRows, setPrintRows] = useState(null);
     const pub = useQuery({ queryKey: ["public-settings"], queryFn: fetchPublicSettings });
 
@@ -74,7 +72,7 @@ const SupplierPayments = () => {
                         <DataTable
                             rows={data.items}
                             columns={[
-                                { key: "paymentNumber", label: "Payment no.", render: (p) => <button type="button" className="link link-primary font-medium" onClick={() => setOpenId(p._id)}>{p.paymentNumber}</button> },
+                                { key: "paymentNumber", label: "Payment no.", render: (p) => <Link to={`/admin/supplier-payments/${p._id}`} className="link link-primary font-medium">{p.paymentNumber}</Link> },
                                 { key: "paidAt", label: "Date & time", render: (p) => dateTime(p.paidAt) },
                                 { key: "supplierName", label: "Vendor", render: (p) => <Link className="link" to={`/admin/suppliers/${p.supplierId}`}>{p.supplierName}</Link> },
                                 { key: "billNumber", label: "Bill no." },
@@ -109,7 +107,6 @@ const SupplierPayments = () => {
                     </table>
                 </div>
             )}
-            {openId && <SupplierVoucher id={openId} onClose={() => setOpenId(null)} />}
         </Page>
     );
 };
