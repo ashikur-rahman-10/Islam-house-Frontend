@@ -90,7 +90,8 @@ const SupplierPayments = () => {
 
             {/* the printed copy: only this is visible on paper */}
             {printRows && (
-                <div className="hidden print:block print-area bg-white text-black p-4">
+                <div className="hidden print:block print-area bg-white text-black p-0 text-[12px] leading-snug">
+                    <style>{"@page { size: A4; margin: 6mm; }"}</style>
                     <div className="text-center mb-2">
                         <div className="text-lg font-bold">{co.name}</div>
                         <div className="font-semibold">Vendor payment history</div>

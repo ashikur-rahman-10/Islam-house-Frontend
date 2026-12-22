@@ -49,6 +49,7 @@ const PATTERNS = [
     [/^This is more than what is due on the bill \((.+)\)$/, (m) => `এটি বিলের বাকি (${m[1]}) এর চেয়ে বেশি`],
     [/^Bill (.+) is already saved for (.+)\. Choose it from the list to pay it\.$/, (m) => `বিল ${m[1]} ${m[2]} এর জন্য আগেই সংরক্ষিত আছে। পেমেন্ট করতে তালিকা থেকে বেছে নিন।`],
     [/^🔔 (\d+) new online order\(s\) waiting to be confirmed$/, (m) => `🔔 ${m[1]} টি নতুন অনলাইন অর্ডার নিশ্চিত করার অপেক্ষায়`],
+    [/^(\d+) new online order\(s\) to confirm$/, (m) => `${m[1]} টি নতুন অনলাইন অর্ডার নিশ্চিত করুন`],
     [/^(\d+) new online order\(s\) arrived$/, (m) => `${m[1]} টি নতুন অনলাইন অর্ডার এসেছে`],
     [/^Amount due to the vendor: (.+?)( \(advance (.+)\))?$/, (m) => `ভেন্ডরকে দেয় বাকি: ${m[1]}${m[3] ? ` (অগ্রিম ${m[3]})` : ""}`],
     [/^due (.+)$/, (m) => `বাকি ${m[1]}`],

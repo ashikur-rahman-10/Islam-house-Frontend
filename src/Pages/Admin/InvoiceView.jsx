@@ -25,6 +25,16 @@ export default function InvoiceView() {
   const [rets, setRets] = useState({}); const [refundMethod, setRefundMethod] = useState('cash');
   const [editing, setEditing] = useState(false);
   const [assign, setAssign] = useState(false); const [pick, setPick] = useState({ customer: null }); const [assignReason, setAssignReason] = useState(''); const [assigning, setAssigning] = useState(false);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== 'p' || e.ctrlKey || e.metaKey || e.altKey || editing || assign) return; // Ctrl+P keeps working by itself
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
+      e.preventDefault();
+      window.print();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing, assign]);
   if (isLoading) return <Spinner />;
   if (error) return <ErrorBox error={error} retry={refetch} />;
   const inv = data.invoice;

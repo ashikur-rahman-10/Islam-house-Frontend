@@ -19,7 +19,7 @@ const SupplierStatement = () => {
     });
     useDocTitle(data ? `Statement - ${data.supplier.name}` : "Vendor statement");
     const co = pub.data?.company || {};
-    const cell = "border border-black/40 px-2 py-1";
+    const cell = "border border-black/60 px-2 py-[3px]";
     return (
         <Page
             title="Vendor statement"
@@ -36,12 +36,13 @@ const SupplierStatement = () => {
             ) : error ? (
                 <ErrorBox error={error} retry={refetch} />
             ) : (
-                <div className="print-area bg-white text-black p-4 rounded-box shadow overflow-x-auto" data-theme="light">
-                    <div className="text-center border-b border-black/30 pb-2">
+                <div className="print-area mx-auto bg-white text-black w-full max-w-[210mm] min-h-[270mm] print:min-h-0 p-[10mm] print:p-0 shadow print:shadow-none overflow-x-auto text-[12px] leading-snug" data-theme="light">
+                    <style>{"@page { size: A4; margin: 6mm; }"}</style>
+                    <div className="text-center border-b-2 border-black/70 pb-2">
                         <div className="text-xl font-bold">{co.name}</div>
                         <div className="text-xs">{[co.address, co.phone].filter(Boolean).join(" · ")}</div>
-                        <div className="mt-1 font-semibold tracking-wide">VENDOR STATEMENT</div>
-                    </div>
+                        </div>
+                    <div className="text-center font-semibold tracking-[0.25em] text-[12px] py-1 my-2 bg-black/[0.05] border-y border-black/30">VENDOR STATEMENT</div>
                     <div className="grid grid-cols-2 border border-black/40 text-sm mt-3">
                         <div className="border border-black/40 px-3 py-2 min-w-0">
                             <div className="text-[11px] uppercase tracking-wide text-black/60 leading-tight">Vendor</div>
@@ -54,15 +55,15 @@ const SupplierStatement = () => {
                             <div className="text-xs">{`Printed on: ${dateTime(new Date())}`}</div>
                         </div>
                     </div>
-                    <table className="w-full text-sm border border-black/40 border-collapse mt-3">
+                    <table className="w-full border border-black/60 border-collapse mt-3">
                         <thead>
                             <tr>
-                                <th className={`${cell} text-left`}>Date</th>
-                                <th className={`${cell} text-left`}>Particulars</th>
-                                <th className={`${cell} text-right`}>Bill</th>
-                                <th className={`${cell} text-right`}>Paid</th>
-                                <th className={`${cell} text-right`}>Discount</th>
-                                <th className={`${cell} text-right`}>Balance due</th>
+                                <th className={`${cell} bg-black/[0.05] text-left`}>Date</th>
+                                <th className={`${cell} bg-black/[0.05] text-left`}>Particulars</th>
+                                <th className={`${cell} bg-black/[0.05] text-right`}>Bill</th>
+                                <th className={`${cell} bg-black/[0.05] text-right`}>Paid</th>
+                                <th className={`${cell} bg-black/[0.05] text-right`}>Discount</th>
+                                <th className={`${cell} bg-black/[0.05] text-right`}>Balance due</th>
                             </tr>
                         </thead>
                         <tbody>

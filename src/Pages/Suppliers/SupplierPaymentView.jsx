@@ -6,6 +6,7 @@ import usePermissions from "../../Hooks/usePermissions";
 import { ErrorBox, Page, Spinner, useDocTitle } from "../../Components/Ui";
 import { fetchPublicSettings } from "../../api/booksApi";
 import { date, dateTime, money } from "../../utils/format";
+import defaultLogo from "../../assets/Images/logo.png";
 
 // One vendor payment as its own page: the printable voucher, who made it and when.
 const SupplierPaymentView = () => {
@@ -28,12 +29,9 @@ const SupplierPaymentView = () => {
     if (isLoading) return <Spinner />;
     if (error) return <ErrorBox error={error} retry={refetch} />;
     const co = pub.data?.company || {};
-    const Row = ({ k, v, bold }) => (
-        <tr>
-            <td className="py-1 pr-4 text-black/70">{k}</td>
-            <td className={`py-1 text-right ${bold ? "font-bold" : ""}`}>{v || "—"}</td>
-        </tr>
-    );
+    // the header, tables and footer use the SAME classes as the selling invoice, on an A5 sheet, so both look alike on paper
+    const nameMode = pub.data?.invoice?.shopNameLanguage || "en";
+    const shopNames = (nameMode === "bn" ? [co.nameBn || co.name] : nameMode === "both" ? [co.nameBn, co.name] : [co.name]).filter(Boolean);
     return (
         <Page
             title={p.paymentNumber}
@@ -46,77 +44,87 @@ const SupplierPaymentView = () => {
                 </>
             }
         >
-            <div className="print-area bg-white text-black p-4 max-w-xl rounded-box shadow" data-theme="light">
-                <div className="text-center border-b border-black/30 pb-2">
-                    <div className="text-xl font-bold">{co.name}</div>
-                    <div className="text-xs">{[co.address, co.phone].filter(Boolean).join(" · ")}</div>
-                    <div className="mt-1 font-semibold tracking-wide">VENDOR PAYMENT VOUCHER</div>
+            <style>{"@page { size: A5; margin: 0 }"}</style>
+            <div className="invoice-sheet inv-paper A5 shadow">
+                <div className="inv-head">
+                    <img className="inv-logo" src={co.logoUrl || defaultLogo} alt={co.name || "Logo"} />
+                    <div className="inv-shop">
+                        {shopNames.map((n) => <div key={n} className="inv-shop-name">{n}</div>)}
+                        <div>{co.address}</div>
+                        {co.phone && <div>{co.phone}</div>}
+                    </div>
+                    <div />
                 </div>
-                <div className="grid grid-cols-2 border border-black/40 text-sm mt-3">
-                    {[
-                        ["Payment no.", p.paymentNumber, "", false],
-                        ["Paid on", dateTime(p.paidAt), "", true],
-                        ["Vendor", p.supplierName, [p.supplier?.phone, p.supplier?.address].filter(Boolean).join(" · "), false],
-                        ["Vendor bill / memo no.", p.billNumber || "—", p.billDate ? `Bill date: ${date(p.billDate)}` : "", true],
-                    ].map(([label, value, sub, right]) => (
-                        <div key={label} className={`border border-black/40 px-3 py-2 min-w-0 ${right ? "text-right" : ""}`}>
-                            <div className="text-[11px] uppercase tracking-wide text-black/60 leading-tight">{label}</div>
-                            <div className="font-bold leading-snug break-words">{value}</div>
-                            {sub && <div className="text-xs leading-snug break-words">{sub}</div>}
-                        </div>
-                    ))}
-                </div>
-                <table className="w-full text-sm mt-3">
+                <div className="inv-sub" style={{ textAlign: "center", margin: "0 0 8px", letterSpacing: "0.12em" }}>VENDOR PAYMENT VOUCHER</div>
+
+                <table className="inv-box">
                     <tbody>
-                        {p.billAmount != null && <Row k="Bill total" v={money(p.billAmount)} />}
-                        <Row k="Bill amount settled" v={money(p.amount + (p.discount || 0))} />
-                        <Row k="Discount (negotiated)" v={money(p.discount || 0)} />
-                        <Row k="Amount paid" v={money(p.amount)} bold />
-                        <Row k="Paid by" v={p.amount > 0 ? `${p.method}${p.accountName ? ` · ${p.accountName}` : ""}` : "no money paid"} />
-                        {p.reference && <Row k="Reference" v={p.reference} />}
-                        {p.billDueAfter != null && <Row k="Still due on this bill" v={money(p.billDueAfter)} bold />}
-                        <Row k="Vendor due before this payment" v={money(p.dueBefore ?? 0)} />
-                        <Row k="Vendor due after this payment" v={money(p.dueAfter ?? 0)} bold />
-                        {p.note && <Row k="Note" v={p.note} />}
+                        <tr><td className="inv-key">Vendor</td><td className="inv-l"><b>{p.supplierName}</b></td><td className="inv-key">Payment no.</td><td className="inv-l"><b>{p.paymentNumber}</b></td></tr>
+                        <tr><td className="inv-key">Address</td><td className="inv-l">{p.supplier?.address || "—"}</td><td className="inv-key">Paid on</td><td className="inv-l">{dateTime(p.paidAt)}</td></tr>
+                        <tr><td className="inv-key">Contact no.</td><td className="inv-l">{p.supplier?.phone || "—"}</td><td className="inv-key">Bill no.</td><td className="inv-l">{p.billNumber || "—"}{p.billDate ? ` · ${date(p.billDate)}` : ""}</td></tr>
                     </tbody>
                 </table>
+
+                <table className="inv-box">
+                    <thead>
+                        <tr>{p.billAmount != null && <th>Bill total</th>}<th>Discount</th><th>Amount paid</th>{p.billDueAfter != null && <th>Still due on this bill</th>}</tr>
+                    </thead>
+                    <tbody>
+                        <tr className="inv-total">
+                            {p.billAmount != null && <td className="inv-c">{money(p.billAmount)}</td>}
+                            <td className="inv-c">{money(p.discount || 0)}</td>
+                            <td className="inv-c">{money(p.amount)}</td>
+                            {p.billDueAfter != null && <td className="inv-c">{money(p.billDueAfter)}</td>}
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div className="inv-line">
+                    <div>
+                        <div>Paid by: <b>{p.amount > 0 ? `${p.method}${p.accountName ? ` · ${p.accountName}` : ""}` : "no money paid"}</b>{p.reference ? ` · Ref: ${p.reference}` : ""}</div>
+                        <div>Prepared by: {p.createdByName || "—"}</div>
+                        {p.note && <div>Note: {p.note}</div>}
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                        <div>Vendor due before: {money(p.dueBefore ?? 0)}</div>
+                        <div>Vendor due after: <b>{money(p.dueAfter ?? 0)}</b></div>
+                    </div>
+                </div>
+
                 {p.billRecords?.length > 0 && (
-                    <div className="mt-4">
-                        <div className="font-bold mb-1">{p.billNumber ? `Payment records · Bill ${p.billNumber}` : "Payment records"}</div>
-                        <table className="w-full text-sm border border-black/40 border-collapse">
-                            <thead>
-                                <tr>
-                                    {["Payment no.", "Paid", "Discount", "Account", "Paid date"].map((h) => <th key={h} className="border border-black/40 px-2 py-1 text-left">{h}</th>)}
-                                </tr>
-                            </thead>
+                    <>
+                        <div className="inv-sub">{p.billNumber ? `Payment records · Bill ${p.billNumber}` : "Payment records"}</div>
+                        <table className="inv-box">
+                            <thead><tr><th>Payment no.</th><th>Paid</th><th>Discount</th><th>Account</th><th>Paid date</th></tr></thead>
                             <tbody>
                                 {p.billRecords.map((r) => (
-                                    <tr key={r._id} className={r._id === p._id ? "font-bold" : ""}>
-                                        <td className="border border-black/40 px-2 py-1">{r.paymentNumber}</td>
-                                        <td className="border border-black/40 px-2 py-1">{money(r.amount)}</td>
-                                        <td className="border border-black/40 px-2 py-1">{money(r.discount)}</td>
-                                        <td className="border border-black/40 px-2 py-1">{r.accountName || (r.amount > 0 ? r.method : "—")}</td>
-                                        <td className="border border-black/40 px-2 py-1 whitespace-nowrap">{dateTime(r.paidAt)}</td>
+                                    <tr key={r._id} style={r._id === p._id ? { fontWeight: 700 } : undefined}>
+                                        <td className="inv-c">{r.paymentNumber}</td>
+                                        <td className="inv-c">{money(r.amount)}</td>
+                                        <td className="inv-c">{money(r.discount)}</td>
+                                        <td className="inv-c">{r.accountName || (r.amount > 0 ? r.method : "—")}</td>
+                                        <td className="inv-c">{dateTime(r.paidAt)}</td>
                                     </tr>
                                 ))}
-                            </tbody>
-                            <tfoot>
-                                <tr className="font-bold">
-                                    <td className="border border-black/40 px-2 py-1">Total</td>
-                                    <td className="border border-black/40 px-2 py-1">{money(p.billPaid)}</td>
-                                    <td className="border border-black/40 px-2 py-1">{money(p.billDiscount)}</td>
-                                    <td className="border border-black/40 px-2 py-1" colSpan={2}>{p.billDueNow == null ? "" : `Still due on this bill: ${money(p.billDueNow)}`}</td>
+                                <tr className="inv-total">
+                                    <td className="inv-c">Total</td>
+                                    <td className="inv-c">{money(p.billPaid)}</td>
+                                    <td className="inv-c">{money(p.billDiscount)}</td>
+                                    <td className="inv-c" colSpan={2}>{p.billDueNow == null ? "" : `Still due: ${money(p.billDueNow)}`}</td>
                                 </tr>
-                            </tfoot>
+                            </tbody>
                         </table>
-                    </div>
+                    </>
                 )}
-                <div className="text-xs mt-3">Prepared by: {p.createdByName || "—"}</div>
-                <div className="text-xs mt-1">{`Printed on: ${dateTime(new Date())}`}</div>
-                <div className="flex justify-between mt-10 text-xs">
-                    <div className="border-t border-black/50 pt-1 w-40 text-center">Received by (vendor)</div>
-                    <div className="border-t border-black/50 pt-1 w-40 text-center">Authorised by</div>
+                <div className="inv-foot">
+                    <div>
+                        <div style={{ borderTop: "1px solid #555", paddingTop: 2, width: 120, textAlign: "center" }}>Received by (vendor)</div>
+                    </div>
+                    <div>
+                        <div style={{ borderTop: "1px solid #555", paddingTop: 2, width: 120, textAlign: "center" }}>Authorised by</div>
+                    </div>
                 </div>
+                <div className="inv-thanks">{`Printed on: ${dateTime(new Date())}`}</div>
             </div>
         </Page>
     );

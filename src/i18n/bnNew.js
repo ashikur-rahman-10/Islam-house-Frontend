@@ -149,6 +149,8 @@ const BN_NEW = {
     "Confirm order": "অর্ডার নিশ্চিত করুন", "Start processing": "প্রসেসিং শুরু করুন", "Mark shipped": "পাঠানো হয়েছে", "Mark delivered": "পৌঁছেছে", "Cancel order": "অর্ডার বাতিল", "← All orders": "← সব অর্ডার",
     "No orders for this period": "এই সময়ে কোনো অর্ডার নেই", "NEW": "নতুন", "New": "নতুন", "Confirmed": "নিশ্চিত", "Processing": "প্রসেসিং", "Shipped": "পাঠানো হয়েছে", "Delivered": "পৌঁছেছে", "Cancelled": "বাতিল", "Details": "বিস্তারিত", "Invoice": "ইনভয়েস",
 
+    "Admin login →": "অ্যাডমিন লগইন →", "Admin login": "অ্যাডমিন লগইন",
+
     // ---- Vendor payment history ----
     "Print list": "তালিকা প্রিন্ট", "Search vendor / payment no. / bill no.": "ভেন্ডর / পেমেন্ট নং / বিল নং খুঁজুন", "Search vendor payments": "ভেন্ডর পেমেন্ট খুঁজুন", "Vendor payment history": "ভেন্ডর পেমেন্টের ইতিহাস",
     "Payment no.": "পেমেন্ট নং", "Vendor": "ভেন্ডর", "Payments": "পেমেন্ট", "By": "কার দ্বারা",

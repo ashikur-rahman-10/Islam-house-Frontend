@@ -17,7 +17,7 @@ const linkCls = ({ isActive }) =>
 // Fixed to the top, spans the whole screen width, content is centred. The spacer below it is as tall as the header
 // (measured, because the header height changes between phone and desktop).
 const Navbar = () => {
-    const { user, logout } = useAuth();
+    const { user, fbUser, logout } = useAuth();
     const { isStaff } = usePermissions();
     const { count } = useCart();
     const { name: shopName, site, L } = useSite();
@@ -76,14 +76,18 @@ const Navbar = () => {
                         </Link>
                         <SearchBox key={q} initial={q} className="hidden md:block flex-1 max-w-2xl mx-auto" />
                         <div className="ml-auto flex items-center gap-1 shrink-0 relative z-10">
-                            <ThemeToggle className="hidden sm:inline-flex" />
-                            <ThemeToggle compact iconOnly className="sm:hidden px-2" />
+                            <ThemeToggle />
                             {signedIn ? (
                                 <div className="dropdown dropdown-end">
-                                    <button className="btn btn-ghost btn-sm gap-2" tabIndex={0}>
-                                        <FaUser /> <span className="hidden sm:inline">{user.name?.split(" ")[0] || "Account"}</span>
+                                    <button className="btn btn-ghost btn-circle btn-sm" tabIndex={0} aria-label={user.name || "Account"}>
+                                        {fbUser?.photoURL ? (
+                                            <img src={fbUser.photoURL} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover" />
+                                        ) : (
+                                            <span className="w-8 h-8 rounded-full bg-primary text-primary-content grid place-items-center text-sm font-bold">{(user.name || "?").trim().charAt(0).toUpperCase()}</span>
+                                        )}
                                     </button>
                                     <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box shadow-lg border border-base-300 z-50 w-52 p-2 mt-1">
+                                        <li className="menu-title truncate">{user.name}</li>
                                         {!isStaff && <li><Link to="/account">My account</Link></li>}
                                         {!isStaff && <li><Link to="/account/orders">My orders</Link></li>}
                                         {isStaff && <li><Link to="/admin">Admin panel</Link></li>}
@@ -93,12 +97,14 @@ const Navbar = () => {
                                     </ul>
                                 </div>
                             ) : (
-                                <Link to="/login" className="btn btn-primary btn-sm gap-1 shrink-0" aria-label="Login"><FaSignInAlt /> Login</Link>
+                                <Link to="/login" className="btn btn-outline btn-primary btn-sm rounded-full px-4 gap-1.5 shrink-0 font-medium" aria-label="Login"><FaSignInAlt className="text-xs" /> Login</Link>
                             )}
+                            {signedIn && (
                             <Link to="/cart" className="btn btn-ghost btn-sm relative" aria-label={`Cart, ${count} items`}>
                                 <FaShoppingCart className="text-lg" />
                                 <span className="badge badge-accent badge-sm absolute -top-1 -right-1">{count}</span>
                             </Link>
+                            )}
                         </div>
                     </div>
                     <div className="md:hidden px-3 pb-2">

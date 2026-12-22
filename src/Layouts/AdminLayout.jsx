@@ -88,16 +88,24 @@ const AdminLayout = () => {
         <div className="admin-area drawer lg:drawer-open bg-base-200 min-h-screen">
             <input id="admin-drawer" type="checkbox" className="drawer-toggle" />
             <div className="drawer-content">
-                <div className="navbar bg-primary text-primary-content shadow-md lg:hidden">
+                <div className="navbar bg-primary text-primary-content shadow-md lg:hidden sticky top-0 z-20">
                     <label htmlFor="admin-drawer" className="btn btn-ghost text-lg">☰ Menu</label>
-                    <div className="ml-auto flex items-center gap-2">{can("orders.manage") && <Link to="/admin/orders" className="btn btn-ghost btn-sm relative" aria-label="Online orders"><FaBell />{newOrders > 0 && <span className="badge badge-error badge-xs text-white absolute -top-1 -right-1">{newOrders > 99 ? "99+" : newOrders}</span>}</Link>}<LangToggle compact /><ThemeToggle compact iconOnly /></div>
+                    <div className="ml-auto flex items-center gap-1">
+                        {can("orders.manage") && (
+                            <Link to="/admin/orders?status=placed" className="btn btn-ghost btn-sm btn-square" aria-label="Online orders">
+                                <span className="indicator"><FaBell className="text-lg" />{newOrders > 0 && <span className="indicator-item badge badge-error badge-xs text-white">{newOrders > 99 ? "99+" : newOrders}</span>}</span>
+                            </Link>
+                        )}
+                        <LangToggle />
+                        <ThemeToggle />
+                    </div>
                 </div>
                 {newOrders > 0 && (
-                        <div role="alert" className="alert alert-warning rounded-none shadow-sm flex flex-wrap items-center gap-2 py-2">
-                            <FaBell className="animate-pulse" />
-                            <span className="font-semibold">{`🔔 ${newOrders} new online order(s) waiting to be confirmed`}</span>
-                            <span className="text-xs opacity-80">{pendingList.slice(0, 3).map((o) => o.orderNumber).join(" · ")}{newOrders > 3 ? " …" : ""}</span>
-                            <Link to="/admin/orders?status=placed" className="btn btn-xs btn-neutral ml-auto">View orders</Link>
+                        <div role="status" className="flex items-center gap-2 px-3 py-1.5 text-sm bg-amber-50 text-amber-900 border-b border-amber-200">
+                            <span className="relative flex h-2 w-2 shrink-0"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" /><span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" /></span>
+                            <span className="font-medium">{`${newOrders} new online order(s) to confirm`}</span>
+                            <span className="hidden sm:inline text-xs opacity-70 truncate">{pendingList.slice(0, 3).map((o) => o.orderNumber).join(" · ")}{newOrders > 3 ? " …" : ""}</span>
+                            <Link to="/admin/orders?status=placed" className="ml-auto font-semibold whitespace-nowrap hover:underline">View →</Link>
                         </div>
                     )}
                     <Outlet />
@@ -105,14 +113,13 @@ const AdminLayout = () => {
             <div className="drawer-side z-30">
                 <label htmlFor="admin-drawer" className="drawer-overlay" />
                 <ul className="admin-menu menu bg-base-100 w-72 min-h-full p-3 gap-1 border-r border-base-300">
-                    <li className="px-2 pb-1"><Link to="/" className="p-0 hover:bg-transparent"><BrandLogo className="h-14 w-auto" /></Link></li>
-                    <li className="menu-title">
-                        <span className="badge badge-primary badge-lg capitalize font-bold">{user?.role?.replace("_", " ")}</span>
-                    </li>
-                    <li className="px-2 py-1 hover:bg-transparent">
-                        <div className="flex flex-row items-center justify-between gap-2 p-0 hover:bg-transparent">
-                            <LangToggle compact />
-                            <ThemeToggle iconOnly />
+                    <li className="pb-0 hover:bg-transparent"><Link to="/" className="p-0 justify-center hover:bg-transparent"><BrandLogo className="h-14 w-auto mx-auto" /></Link></li>
+                    <li className="hover:bg-transparent">
+                        <div className="flex flex-row items-center justify-center gap-1 p-0 hover:bg-transparent">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider opacity-60 capitalize">{user?.role?.replace("_", " ")}</span>
+                            <span className="opacity-30">·</span>
+                            <LangToggle />
+                            <ThemeToggle />
                         </div>
                     </li>
                     {items.map(([to, label, , , Icon, color, children]) => children ? (

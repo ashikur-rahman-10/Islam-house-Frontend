@@ -249,7 +249,7 @@ img, svg, video { max-width: 100%; }
 
 /* vendor payment voucher / payment history: print only the .print-area */
 @media print {
-  .print-area, .print-area * { visibility: visible !important; }
+  .print-area, .print-area * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; }
   .print-area table { width: 100%; border-collapse: collapse; }
   .print-area th, .print-area td { border-bottom: 1px solid #bbb; padding: 3px 6px; text-align: left; font-size: 12px; }

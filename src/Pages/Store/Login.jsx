@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import GoogleSignIn from "../../Components/GoogleSignIn";
-import StaffLoginForm from "../../Components/StaffLoginForm";
 import BrandLogo from "../../Components/BrandLogo";
 import useAuth from "../../Hooks/useAuth";
 import useSite from "../../Hooks/useSite";
@@ -13,14 +12,13 @@ import { useDocTitle } from "../../Components/Ui";
 
 const EMAIL_RULE = { required: "Enter your email", pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address" } };
 
-// Customers come first: sign in, create an account, or reset a forgotten password. Staff switch to the Staff tab on this same page.
+// Customer sign in / create account / reset password. Staff and admins use /employee-login (a small "Admin login" link sits in the corner).
 const Login = () => {
     useDocTitle("Sign in");
     const navigate = useNavigate();
     const location = useLocation();
     const { fbUser, user, authError, loginWithEmail, registerWithEmail, resetPassword } = useAuth();
     const { L } = useSite();
-    const [who, setWho] = useState(new URLSearchParams(location.search).get("staff") ? "staff" : "customer"); // customer is the default
     const [view, setView] = useState("signin"); // signin | signup | reset
     const [show, setShow] = useState(false);
     const [error, setError] = useState("");
@@ -56,18 +54,16 @@ const Login = () => {
         </label>
     );
 
+    if (new URLSearchParams(location.search).get("staff")) return <Navigate to="/employee-login" replace />; // old link
     return (
-        <div className="min-h-[70vh] w-full rounded-box bg-gradient-to-br from-base-200 to-base-300 flex items-center justify-center flex-col py-10 px-4">
+        <div className="relative min-h-[70vh] w-full rounded-box bg-gradient-to-br from-base-200 to-base-300 flex items-center justify-center flex-col py-10 px-4">
+            <Link to="/employee-login" className="absolute top-3 right-4 text-xs opacity-60 hover:opacity-100 hover:underline">Admin login →</Link>
             <div className="flex flex-col md:flex-row max-w-5xl mx-auto h-full justify-center gap-8 md:gap-20 items-center w-full">
                 <div className="md:w-[480px] w-full max-w-sm md:max-w-none hidden md:block"><BrandLogo className="w-full" /></div>
                 <div className="md:w-96 w-full max-w-md">
                     <div className="p-6 md:p-8 bg-base-100/90 text-base-content rounded-2xl shadow-2xl space-y-4">
                         <BrandLogo className="h-16 w-auto mx-auto md:hidden" />
-                        <div role="tablist" className="tabs tabs-box w-full">
-                            <button role="tab" type="button" className={`tab flex-1 ${who === "customer" ? "tab-active" : ""}`} onClick={() => setWho("customer")}>I am a customer</button>
-                            <button role="tab" type="button" className={`tab flex-1 ${who === "staff" ? "tab-active" : ""}`} onClick={() => setWho("staff")}>I am staff</button>
-                        </div>
-                        {who === "staff" ? <StaffLoginForm /> : (<>
+                        <>
                         {view !== "reset" && (
                             <div role="tablist" className="tabs tabs-box w-full">
                                 <button role="tab" type="button" className={`tab flex-1 ${view === "signin" ? "tab-active" : ""}`} onClick={() => go("signin")}>Sign in</button>
@@ -110,7 +106,7 @@ const Login = () => {
                                 <GoogleSignIn />
                             </>
                         )}
-                        </>)}
+                        </>
                     </div>
                 </div>
             </div>
