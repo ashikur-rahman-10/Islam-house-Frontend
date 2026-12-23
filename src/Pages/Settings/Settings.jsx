@@ -11,6 +11,7 @@ import AppearanceSettings from '../../Components/Settings/AppearanceSettings';
 import CatalogSettings from '../../Components/Settings/CatalogSettings';
 import PaymentAccountsSettings from '../../Components/Settings/PaymentAccountsSettings';
 import DataBackup from '../../Components/Settings/DataBackup';
+import DeleteData from '../../Components/Settings/DeleteData';
 
 const PM = ['cash', 'bank', 'bkash', 'rocket', 'nagad', 'cod'];
 
@@ -37,7 +38,7 @@ export default function Settings() {
   };
   const dis = !editable;
   const refresh = () => { qc.invalidateQueries({ queryKey: ['settings'] }); qc.invalidateQueries({ queryKey: ['public-settings'] }); };
-  const TABS = [['general', 'General'], ['site', 'Site content'], ['appearance', 'Appearance'], ['catalog', 'Catalog type'], ...(can('data.backup') ? [['data', 'Data backup']] : [])];
+  const TABS = [['general', 'General'], ['site', 'Site content'], ['appearance', 'Appearance'], ['catalog', 'Catalog type'], ...(can('data.backup') ? [['data', 'Data backup'], ['delete', 'Delete data']] : [])];
   return (
     <Page title="Settings">
       {editable && (
@@ -49,6 +50,7 @@ export default function Settings() {
       {tab === 'appearance' && editable && <AppearanceSettings settings={data} onSaved={refresh} />}
       {tab === 'catalog' && editable && <CatalogSettings settings={data} onSaved={refresh} />}
       {tab === 'data' && can('data.backup') && <DataBackup />}
+      {tab === 'delete' && can('data.backup') && <DeleteData />}
       {tab === 'general' && <LogoSettings />}
       <form onSubmit={handleSubmit(save)} className={`bg-base-100 p-4 rounded-box grid md:grid-cols-2 gap-3 ${tab === 'general' ? '' : 'hidden'}`}>
         <Field label="Shop name (shown everywhere: header, footer, invoices, browser tab)"><input className="input input-bordered w-full" disabled={dis} {...register('company.name')} /></Field>

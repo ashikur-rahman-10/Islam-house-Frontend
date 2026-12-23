@@ -29,6 +29,7 @@ const Navbar = () => {
     const sp = new URLSearchParams(location.search);
     const q = sp.get("q") || "";
     const onList = location.pathname === "/books";
+    const onLogin = ["/login", "/employee-login"].includes(location.pathname); // sign-in pages stay clean: no shop shortcuts
     const quick = [
         { label: `All ${L.items}`, to: "/books", on: onList && !["featured", "package", "new", "offers", "category", "q"].some((k) => sp.get(k)) },
         { label: "Featured", to: "/books?featured=true", on: onList && sp.get("featured") === "true" },
@@ -112,21 +113,23 @@ const Navbar = () => {
                     </div>
                 </div>
 
-                <nav className="bg-base-100" aria-label={`${L.item} shortcuts`}>
-                    <div className="max-w-7xl mx-auto px-2 sm:px-4 flex items-center">
-                        <div className="dropdown">
-                            <button type="button" tabIndex={0} className="btn btn-ghost btn-sm gap-1 shrink-0">Categories <FaChevronDown className="text-xs" /></button>
-                            <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box shadow-lg border border-base-300 z-50 w-64 max-h-80 overflow-y-auto flex-nowrap p-2 mt-1">
-                                {cats.data?.length ? cats.data.map((c) => <li key={c._id}><Link to={`/books?category=${c._id}`} onClick={() => document.activeElement?.blur()}>{c.name}</Link></li>) : <li className="px-3 py-2 text-sm opacity-60">No categories yet</li>}
-                            </ul>
+                {!onLogin && (
+                    <nav className="bg-base-100" aria-label={`${L.item} shortcuts`}>
+                        <div className="max-w-7xl mx-auto px-2 sm:px-4 flex items-center">
+                            <div className="dropdown">
+                                <button type="button" tabIndex={0} className="btn btn-ghost btn-sm gap-1 shrink-0">Categories <FaChevronDown className="text-xs" /></button>
+                                <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box shadow-lg border border-base-300 z-50 w-64 max-h-80 overflow-y-auto flex-nowrap p-2 mt-1">
+                                    {cats.data?.length ? cats.data.map((c) => <li key={c._id}><Link to={`/books?category=${c._id}`} onClick={() => document.activeElement?.blur()}>{c.name}</Link></li>) : <li className="px-3 py-2 text-sm opacity-60">No categories yet</li>}
+                                </ul>
+                            </div>
+                            <div className="flex overflow-x-auto no-scrollbar flex-1">
+                                {quick.map((l) => (
+                                    <Link key={l.label} to={l.to} className={`whitespace-nowrap px-3 py-2 text-sm font-medium border-b-2 transition-colors ${l.on ? "border-primary text-primary" : "border-transparent hover:text-primary"} ${l.tone || ""}`}>{l.label}</Link>
+                                ))}
+                            </div>
                         </div>
-                        <div className="flex overflow-x-auto no-scrollbar flex-1">
-                            {quick.map((l) => (
-                                <Link key={l.label} to={l.to} className={`whitespace-nowrap px-3 py-2 text-sm font-medium border-b-2 transition-colors ${l.on ? "border-primary text-primary" : "border-transparent hover:text-primary"} ${l.tone || ""}`}>{l.label}</Link>
-                            ))}
-                        </div>
-                    </div>
-                </nav>
+                    </nav>
+                )}
 
                 {menu && (
                     <div className="md:hidden border-t border-base-300 bg-base-100">

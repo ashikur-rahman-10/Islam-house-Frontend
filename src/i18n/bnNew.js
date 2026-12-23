@@ -201,6 +201,8 @@ const BN_NEW = {
     "Last 7 days": "গত ৭ দিন", "Last 30 days": "গত ৩০ দিন", "Last 90 days": "গত ৯০ দিন", "Net sales": "নিট বিক্রি",
     "Excel bulk entry": "এক্সেল থেকে একসাথে যোগ", "Add many from Excel": "এক্সেল থেকে একসাথে যোগ করুন", "Download the Excel format": "এক্সেল ফরম্যাট ডাউনলোড", "Check file": "ফাইল যাচাই করুন", "Checking…": "যাচাই হচ্ছে…", "Choose a file": "একটি ফাইল বাছুন",
     "Show them on the website": "ওয়েবসাইটে দেখান", "File checked": "ফাইল যাচাই হয়েছে", "Ready": "প্রস্তুত", "Skipped": "বাদ যাবে", "Problem": "সমস্যা", "New names that will be added": "যে নতুন নামগুলো যোগ হবে", "Names added": "যোগ হওয়া নাম",
+    // ---- delete part of the data ----
+    "Delete data": "ডাটা ডিলিট", "Delete part of the data": "ডাটার কিছু অংশ ডিলিট করুন", "I have downloaded a backup": "আমি ব্যাকআপ ডাউনলোড করেছি", "Type DELETE to confirm": "নিশ্চিত করতে DELETE লিখুন", "Delete selected": "বাছাই করাগুলো ডিলিট করুন",
     // ---- Dashboard cards not yet listed ----
     };
 
