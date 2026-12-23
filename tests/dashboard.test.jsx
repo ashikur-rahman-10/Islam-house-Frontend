@@ -16,11 +16,17 @@ const payload = {
         { id: "closingCash", label: "Today's closing cash amount", value: 870830.45, kind: "money", summary: { rows: [{ label: "Main Cash", value: 870830.45, kind: "money" }], note: "Cash accounts only." } },
     ],
 };
-const get = vi.fn().mockResolvedValue({ data: payload });
-vi.mock("../src/Hooks/useAxiosSecure", () => ({ default: () => ({ get }) }));
+const answers = {
+    "/reports/dashboard-summary": payload,
+    "/reports/dashboard-board": { board: null, charts: ["topBooks"] },
+    "/reports/dashboard-charts": { days: 30, data: { topBooks: [{ name: "Riyad", value: 4, amount: 2000 }] } },
+};
+const get = vi.fn((url) => Promise.resolve({ data: answers[url] }));
+const put = vi.fn((url, body) => Promise.resolve({ data: { board: body.board } }));
+const api = { get, put };
+vi.mock("../src/Hooks/useAxiosSecure", () => ({ default: () => api }));
 vi.mock("../src/Hooks/usePermissions", () => ({ default: () => ({ can: () => true }) }));
-vi.mock("../src/Hooks/useFeatures", () => ({ default: () => ({ enabled: () => false }) }));
-vi.mock("../src/Components/Charts", () => ({ MonthlyProfitChart: () => null, PieChart: () => null }));
+vi.mock("../src/Hooks/useSite", () => ({ default: () => ({ name: "Shop" }) }));
 
 import Dashboard from "../src/Pages/Admin/Dashboard";
 
@@ -51,5 +57,17 @@ describe("dashboard cards", () => {
         await screen.findByText("Daily Report");
         fireEvent.change(screen.getByLabelText("Report date"), { target: { value: "2026-12-10" } });
         await waitFor(() => expect(get).toHaveBeenCalledWith("/reports/dashboard-summary", { params: { date: "2026-12-10" } }));
+    });
+
+    it("removes a widget, adds it back and saves the board", async () => {
+        mount();
+        expect(await screen.findByText("Riyad")).toBeTruthy();
+        fireEvent.click(screen.getByText("Customize"));
+        fireEvent.click(screen.getByLabelText("Remove Low stock item"));
+        expect(screen.queryByLabelText("Remove Low stock item")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: /Low stock item/ }));
+        fireEvent.click(screen.getByLabelText("Remove Customer due"));
+        fireEvent.click(screen.getByText("Save"));
+        await waitFor(() => expect(put).toHaveBeenCalledWith("/reports/dashboard-board", { board: ["sold", "closingCash", "topBooks", "lowStock"] }));
     });
 });

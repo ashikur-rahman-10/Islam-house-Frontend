@@ -256,3 +256,18 @@ img, svg, video { max-width: 100%; }
   .print-area .num { text-align: right; }
   .modal-box { box-shadow: none !important; max-height: none !important; overflow: visible !important; }
 }
+
+/* ---------- phones and small tablets ---------- */
+/* daisyUI keeps .label on one line, which pushed long tick-box texts (Settings) far off the screen */
+label.label.cursor-pointer { white-space: normal; max-width: 100%; }
+/* the A4 / A5 preview is shrunk to fit the screen; printing is not affected */
+@media screen and (max-width: 860px) {
+  .invoice-sheet.A4 { zoom: 0.56; }
+  .invoice-sheet.A5 { zoom: 0.8; }
+}
+@media screen and (max-width: 480px) {
+  .invoice-sheet.A4 { zoom: 0.4; }
+  .invoice-sheet.A5 { zoom: 0.56; }
+}
+/* long stat titles and amounts wrap instead of widening the page */
+.stat-title, .stat-value, .stat-desc { white-space: normal; overflow-wrap: anywhere; }

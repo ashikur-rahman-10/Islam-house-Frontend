@@ -52,9 +52,9 @@ const DateFilter = ({ value, onChange, children }) => {
             <div className="flex flex-wrap items-center gap-2">
                 <FaCalendarAlt className="text-primary" />
                 <span className="font-bold">{t("Date filter")}:</span>
-                <div className="join" role="group" aria-label={t("Quick date")}>
+                <div className="flex flex-wrap gap-1.5 min-w-0" role="group" aria-label={t("Quick date")}>
                     {QUICK.map(([k, l]) => (
-                        <button key={k} type="button" aria-pressed={value.quick === k} className={`btn btn-sm join-item ${value.quick === k ? "btn-primary" : ""}`} onClick={() => pickQuick(k)}>{t(l)}</button>
+                        <button key={k} type="button" aria-pressed={value.quick === k} className={`btn btn-sm ${value.quick === k ? "btn-primary" : ""}`} onClick={() => pickQuick(k)}>{t(l)}</button>
                     ))}
                 </div>
             </div>

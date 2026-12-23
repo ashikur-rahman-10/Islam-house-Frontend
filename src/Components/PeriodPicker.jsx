@@ -7,9 +7,9 @@ const MODES = [["month", "This month"], ["last", "Last month"], ["pick", "Pick a
 // value: { mode, month }   onChange(value)  -> the page asks periodRange(mode, ...) for the dates
 const PeriodPicker = ({ value, onChange }) => (
     <div className="flex flex-wrap items-center gap-2 no-print">
-        <div className="join" role="group" aria-label="Period">
+        <div className="flex flex-wrap gap-1.5 min-w-0" role="group" aria-label="Period">
             {MODES.map(([k, label]) => (
-                <button key={k} type="button" className={`btn btn-sm join-item ${value.mode === k ? "btn-primary" : ""}`} aria-pressed={value.mode === k} onClick={() => onChange({ ...value, mode: k })}>{label}</button>
+                <button key={k} type="button" className={`btn btn-sm ${value.mode === k ? "btn-primary" : ""}`} aria-pressed={value.mode === k} onClick={() => onChange({ ...value, mode: k })}>{label}</button>
             ))}
         </div>
         {value.mode === "pick" && (

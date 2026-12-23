@@ -51,7 +51,7 @@ const Features = () => {
                 <>
                     <div className="grid gap-2">
                         {data.features.map((f) => (
-                            <label key={f.key} className="bg-base-100 rounded-box p-3 flex items-start gap-3 cursor-pointer min-h-14">
+                            <label key={f.key} className="bg-base-100 rounded-box p-3 flex items-start gap-3 cursor-pointer min-h-14 min-w-0">
                                 <input
                                     type="checkbox"
                                     className="toggle toggle-primary mt-1"
@@ -59,7 +59,7 @@ const Features = () => {
                                     disabled={busy === f.key}
                                     onChange={(e) => save(f, e.target.checked)}
                                 />
-                                <span className="flex-1">
+                                <span className="flex-1 min-w-0">
                                     <span className="font-medium block">{f.label}</span>
                                     <span className="text-sm opacity-70 block">{f.description}</span>
                                     {f.requires.length > 0 && <span className="text-xs opacity-60">Needs: {f.requires.join(", ")}</span>}

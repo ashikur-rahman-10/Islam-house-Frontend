@@ -192,6 +192,15 @@ const BN_NEW = {
     "Manage the home page slider with images, text banners, schedule and mobile images.": "ছবি, লেখার ব্যানার, সময়সূচি ও মোবাইল ছবিসহ হোম পেজের স্লাইডার পরিচালনা।",
     "Quotations": "কোটেশন", "Storefront banners": "স্টোরফ্রন্ট ব্যানার",
 
+
+    // ---- dashboard board and Excel bulk entry ----
+    "Customize": "সাজান", "Reset to default": "আগের মতো করুন", "Add widgets": "উইজেট যোগ করুন", "Everything is already on your dashboard.": "সব উইজেট ড্যাশবোর্ডে আছে।",
+    "Your dashboard is empty. Press Customize to add widgets.": "আপনার ড্যাশবোর্ড খালি। উইজেট যোগ করতে \"সাজান\" চাপুন।", "Remove": "সরান", "Charts and lists": "চার্ট ও তালিকা", "Open": "খুলুন", "Dashboard saved": "ড্যাশবোর্ড সেভ হয়েছে",
+    "Sales by day": "দিনভিত্তিক বিক্রি", "Sales and expenses, last 6 months": "বিক্রি ও খরচ, গত ৬ মাস", "Best sellers": "সবচেয়ে বেশি বিক্রি", "Where sales came from": "কোন মাধ্যমে বিক্রি", "This month's expenses by category": "এই মাসের খরচ (ক্যাটাগরি অনুযায়ী)",
+    "Highest customer dues": "সবচেয়ে বেশি বাকি কাস্টমার", "Running out of stock": "স্টক ফুরিয়ে আসছে", "Latest invoices": "সর্বশেষ ইনভয়েস", "Online orders to confirm": "নিশ্চিত করার অনলাইন অর্ডার", "Nothing to show yet.": "দেখানোর মতো কিছু নেই।", "No sales in these days.": "এই দিনগুলোতে কোনো বিক্রি নেই।",
+    "Last 7 days": "গত ৭ দিন", "Last 30 days": "গত ৩০ দিন", "Last 90 days": "গত ৯০ দিন", "Net sales": "নিট বিক্রি",
+    "Excel bulk entry": "এক্সেল থেকে একসাথে যোগ", "Add many from Excel": "এক্সেল থেকে একসাথে যোগ করুন", "Download the Excel format": "এক্সেল ফরম্যাট ডাউনলোড", "Check file": "ফাইল যাচাই করুন", "Checking…": "যাচাই হচ্ছে…", "Choose a file": "একটি ফাইল বাছুন",
+    "Show them on the website": "ওয়েবসাইটে দেখান", "File checked": "ফাইল যাচাই হয়েছে", "Ready": "প্রস্তুত", "Skipped": "বাদ যাবে", "Problem": "সমস্যা", "New names that will be added": "যে নতুন নামগুলো যোগ হবে", "Names added": "যোগ হওয়া নাম",
     // ---- Dashboard cards not yet listed ----
     };
 

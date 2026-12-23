@@ -12,6 +12,7 @@ import useSite from '../../Hooks/useSite';
 import useFeatures from '../../Hooks/useFeatures';
 import SearchSelect from '../../Components/SearchSelect';
 import ComboEditor from '../../Components/ComboEditor';
+import BulkImport from '../../Components/Books/BulkImport';
 
 const CATALOGS = [['authors', 'Author'], ['translators', 'Translator'], ['editors', 'Editor'], ['publishers', 'Publisher'], ['categories', 'Category']];
 
@@ -143,7 +144,8 @@ function BookForm({ api, book, onDone }) {
 export default function AdminBooks() {
   const { L, loaded } = useSite();
   useDocTitle(L.items);
-  const api = useAxiosSecure(); const qc = useQueryClient(); const { can } = usePermissions();
+  const api = useAxiosSecure(); const qc = useQueryClient(); const { can, isSuperAdmin } = usePermissions();
+  const [bulk, setBulk] = useState(false);
   const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [editing, setEditing] = useState(null); const [status, setStatus] = useState('');
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['admin-books', q, page, status], queryFn: () => api.get('/books/manage', { params: { q, page, ...(status && { status }) } }).then((r) => r.data) });
   const manage = can('books.manage');
@@ -153,7 +155,8 @@ export default function AdminBooks() {
     if (await act(() => api.post(`/books/${b._id}/${action}`).then((r) => r.data), 'Updated')) qc.invalidateQueries({ queryKey: ['admin-books'] });
   };
   return (
-    <Page title={`${L.items} & catalog`} actions={<>{archiver && <select className="select select-bordered select-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status filter"><option value="">Active & inactive</option><option value="archived">Archived</option><option value="all">Everything</option></select>}{<input className="input input-bordered input-sm" placeholder={`Search name / SKU / ${L.code}`} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />}{manage && <button className="btn btn-primary btn-sm" onClick={() => setEditing({})}>+ New {L.itemLower}</button>}</>}>
+    <Page title={`${L.items} & catalog`} actions={<>{archiver && <select className="select select-bordered select-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status filter"><option value="">Active & inactive</option><option value="archived">Archived</option><option value="all">Everything</option></select>}{<input className="input input-bordered input-sm" placeholder={`Search name / SKU / ${L.code}`} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />}{manage && <button className="btn btn-primary btn-sm" onClick={() => setEditing({})}>+ New {L.itemLower}</button>}{isSuperAdmin && <button className="btn btn-outline btn-sm" onClick={() => setBulk(true)}>Excel bulk entry</button>}</>}>
+      {isSuperAdmin && bulk && <BulkImport onClose={() => setBulk(false)} onImported={() => { qc.invalidateQueries({ queryKey: ['admin-books'] }); qc.invalidateQueries({ queryKey: ['catalog'] }); }} />}
       {manage && <CatalogAdder api={api} />}
       {editing && loaded && <BookForm api={api} book={editing._id ? editing : null} onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['admin-books'] }); }} />}
       {isLoading ? <Spinner /> : error ? <ErrorBox error={error} retry={refetch} /> : (<>

@@ -7,7 +7,7 @@ import { DataTable, act } from "../src/Components/Ui";
 import { beginSaving, endSaving } from "../src/Components/SavingBar";
 import CustomerPicker from "../src/Components/POS/CustomerPicker";
 
-const api = { get: vi.fn(), post: vi.fn() };
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("../src/Hooks/useAxiosSecure", () => ({ default: () => api, publicApi: api }));
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 

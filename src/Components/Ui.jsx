@@ -25,7 +25,7 @@ export const Page = ({ title, actions, children }) => (
     <div className="p-4 md:p-6 space-y-4 max-w-full">
         <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-xl md:text-2xl font-bold">{title}</h1>
-            <div className="flex gap-2 flex-wrap items-center">{actions}</div>
+            <div className="flex gap-2 flex-wrap items-center max-w-full [&>select]:w-auto [&>select]:min-w-44">{actions}</div>
         </div>
         {children}
     </div>
