@@ -69,6 +69,7 @@ describe("POS customer picker", () => {
         fireEvent.click(screen.getByRole("button", { name: /add new customer/i }));
         fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "New Person" } });
         fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "01799999999" } });
+        fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Mirpur 10" } });
         fireEvent.click(screen.getByRole("button", { name: /save & select/i }));
         await waitFor(() => expect(onChange).toHaveBeenCalled());
         expect(api.post).toHaveBeenCalledWith("/customers", expect.objectContaining({ name: "New Person", phone: "01799999999" }));
@@ -84,6 +85,7 @@ describe("POS customer picker", () => {
         fireEvent.click(screen.getByRole("button", { name: /add new customer/i }));
         fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Keep Me" } });
         fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "01711111111" } });
+        fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Mirpur 10" } });
         fireEvent.click(screen.getByRole("button", { name: /save & select/i }));
         await waitFor(() => expect(api.post).toHaveBeenCalled());
         expect(onChange).not.toHaveBeenCalled();

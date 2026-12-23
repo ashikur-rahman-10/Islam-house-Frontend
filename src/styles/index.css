@@ -271,3 +271,7 @@ label.label.cursor-pointer { white-space: normal; max-width: 100%; }
 }
 /* long stat titles and amounts wrap instead of widening the page */
 .stat-title, .stat-value, .stat-desc { white-space: normal; overflow-wrap: anywhere; }
+@media screen and (max-width: 359px) {
+  .invoice-sheet.A4 { zoom: 0.35; }
+  .invoice-sheet.A5 { zoom: 0.49; }
+}
