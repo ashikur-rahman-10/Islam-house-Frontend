@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import useFeatures from '../../Hooks/useFeatures';
 import SearchSelect from '../../Components/SearchSelect';
 import ComboEditor from '../../Components/ComboEditor';
 import BulkImport from '../../Components/Books/BulkImport';
+import BookModal from '../../Components/Books/BookModal';
 import BulkDiscount from '../../Components/Books/BulkDiscount';
 import { discountedPrice } from '../../utils/price';
 
@@ -33,7 +34,7 @@ function CatalogAdder({ api }) {
     <button className="btn btn-sm" disabled={name.trim().length < 1} onClick={add}>Add to catalog</button></div>);
 }
 
-function BookForm({ api, book, onDone }) {
+function BookForm({ api, book, onDone, dirtyRef }) {
   const features = useFeatures();
   const { can } = usePermissions();
   const { L, catalog } = useSite();
@@ -45,6 +46,10 @@ function BookForm({ api, book, onDone }) {
     publisherId: book.publisherId ? String(book.publisherId) : '', coverImage: book.coverImages?.[0] || '', salePrice: book.salePrice ?? '', wholesalePrice: book.wholesalePrice ?? '', discountType: book.discountType || 'percent', discountValue: book.discountValue ?? '', ...attrDefaults(book),
   } : { discountType: 'percent', language: 'bn', binding: 'paperback', reorderLevel: 10, isPublished: true, authorIds: [], translatorIds: [], editorIds: [], categoryIds: [] } });
   const coverUrl = watch('coverImage');
+  // "unsaved changes" = something the person typed or picked (not what the form fills in by itself)
+  const touched = () => { dirtyRef.current = true; };
+  useEffect(() => { dirtyRef.current = false; }, [dirtyRef]);
+  const choose = (name, v) => { touched(); setValue(name, v); };
   const [mrp, discountType, discountValue] = watch(['sellingPrice', 'discountType', 'discountValue']);
   const discounted = Number(discountValue) > 0;
   const autoPrice = discountedPrice(Number(mrp), discountType, Number(discountValue));
@@ -58,7 +63,7 @@ function BookForm({ api, book, onDone }) {
     try {
       const image = await fileToUploadBase64(file);
       const r = await api.post('/uploads/cover', { image, name: file.name.replace(/\.[^.]+$/, '') });
-      setValue('coverImage', r.data.url, { shouldDirty: true });
+      choose('coverImage', r.data.url);
       toast.success('Cover uploaded');
     } catch (err) {
       toast.error(errMsg(err));
@@ -94,9 +99,9 @@ function BookForm({ api, book, onDone }) {
     if (r) await qc.invalidateQueries({ queryKey: ['catalog', type] });
     return r;
   };
-  const multi = (name, label, list, type) => (<SearchSelect multiple label={label} options={list} value={watch(name) || []} onChange={(v) => setValue(name, v, { shouldDirty: true })} onCreate={canCreate ? makeEntry(type) : undefined} />);
+  const multi = (name, label, list, type) => (<SearchSelect multiple label={label} options={list} value={watch(name) || []} onChange={(v) => choose(name, v)} onCreate={canCreate ? makeEntry(type) : undefined} />);
   return (
-    <form onSubmit={handleSubmit(submit)} className="bg-base-100 p-4 rounded-box grid md:grid-cols-3 gap-3">
+    <form onSubmit={handleSubmit(submit)} onInput={touched} className="p-4 pb-0 grid md:grid-cols-3 gap-3">
       <div className="md:col-span-3"><Field label={catalog.preset === 'books' ? 'Title' : `${L.item} name`} error={errors.title?.message}><input className="input input-bordered w-full" {...register('title', { required: 'Required' })} /></Field></div>
       <div className="md:col-span-2"><Field label="Name in the other language (optional) — customers can then find it in either language"><input className="input input-bordered w-full" {...register('titleAlt')} /></Field></div>
       <Field label="Extra search spellings (comma separated)"><input className="input input-bordered w-full" {...register('keywords')} /></Field>
@@ -117,7 +122,7 @@ function BookForm({ api, book, onDone }) {
       {catalog.showBinding && <Field label="Binding"><select className="select select-bordered w-full" {...register('binding')}><option>paperback</option><option>hardcover</option><option>other</option></select></Field>}
       <Field label="Reorder level"><input type="number" className="input input-bordered w-full" {...register('reorderLevel')} /></Field>
       {catalog.showCreator && multi('authorIds', L.creators, cats.authors, 'authors')}{catalog.showTranslator && multi('translatorIds', L.translators, cats.translators, 'translators')}{catalog.showEditor && multi('editorIds', L.editors, cats.editors, 'editors')}{multi('categoryIds', L.categories, cats.categories, 'categories')}
-      {catalog.showPublisher && <SearchSelect label={L.publisher} options={cats.publishers} value={watch('publisherId') || ''} onChange={(v) => setValue('publisherId', v, { shouldDirty: true })} onCreate={canCreate ? makeEntry('publishers') : undefined} />}
+      {catalog.showPublisher && <SearchSelect label={L.publisher} options={cats.publishers} value={watch('publisherId') || ''} onChange={(v) => choose('publisherId', v)} onCreate={canCreate ? makeEntry('publishers') : undefined} />}
       <div className="md:col-span-2 space-y-2">
         <Field label="Cover image (uploaded to ImgBB)">
           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="file-input file-input-bordered w-full" onChange={upload} disabled={uploading || isSubmitting} />
@@ -126,7 +131,7 @@ function BookForm({ api, book, onDone }) {
         {coverUrl && !uploading && (
           <div className="flex items-center gap-3">
             <img src={coverUrl} alt="Cover preview" className="h-28 w-auto rounded border" />
-            <button type="button" className="btn btn-sm" onClick={() => setValue('coverImage', '', { shouldDirty: true })}>Remove</button>
+            <button type="button" className="btn btn-sm" onClick={() => choose('coverImage', '')}>Remove</button>
           </div>
         )}
         <Field label="…or paste an image link (https)" error={errors.coverImage?.message}>
@@ -148,8 +153,8 @@ function BookForm({ api, book, onDone }) {
       <label className="label cursor-pointer gap-2 justify-start"><input type="checkbox" className="checkbox" {...register('isPublished')} />Published on website</label>
       <label className="label cursor-pointer gap-2 justify-start"><input type="checkbox" className="checkbox" {...register('isFeatured')} />Featured</label>
       <label className="label cursor-pointer gap-2 justify-start"><input type="checkbox" className="checkbox" {...register('isPackage')} />Package / combo</label>
-      {watch('isPackage') && <ComboEditor api={api} selfId={book?._id} value={watch('components') || []} onChange={(v) => setValue('components', v, { shouldDirty: true })} />}
-      <div className="md:col-span-3 flex gap-2"><button className="btn btn-primary allow-while-saving" disabled={isSubmitting || uploading} aria-busy={isSubmitting}>{isSubmitting && <span className="loading loading-spinner loading-sm" />}{isSubmitting ? 'Saving…' : 'Save book'}</button><button type="button" className="btn" onClick={onDone}>Cancel</button></div>
+      {watch('isPackage') && <ComboEditor api={api} selfId={book?._id} value={watch('components') || []} onChange={(v) => choose('components', v)} />}
+      <div className="md:col-span-3 flex gap-2 sticky bottom-0 z-10 -mx-4 px-4 py-3 bg-base-100 border-t border-base-300"><button className="btn btn-primary allow-while-saving" disabled={isSubmitting || uploading} aria-busy={isSubmitting}>{isSubmitting && <span className="loading loading-spinner loading-sm" />}{isSubmitting ? 'Saving…' : 'Save book'}</button><button type="button" className="btn" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }
@@ -160,6 +165,7 @@ export default function AdminBooks() {
   const api = useAxiosSecure(); const qc = useQueryClient(); const { can, isSuperAdmin } = usePermissions();
   const [bulk, setBulk] = useState(false);
   const [offer, setOffer] = useState(false);
+  const dirtyRef = useRef(false);
   const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [editing, setEditing] = useState(null); const [status, setStatus] = useState('');
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['admin-books', q, page, status], queryFn: () => api.get('/books/manage', { params: { q, page, ...(status && { status }) } }).then((r) => r.data) });
   const manage = can('books.manage');
@@ -173,7 +179,11 @@ export default function AdminBooks() {
       {isSuperAdmin && bulk && <BulkImport onClose={() => setBulk(false)} onImported={() => { qc.invalidateQueries({ queryKey: ['admin-books'] }); qc.invalidateQueries({ queryKey: ['catalog'] }); }} />}
       {manage && offer && <BulkDiscount onClose={() => setOffer(false)} onChanged={() => qc.invalidateQueries({ queryKey: ['admin-books'] })} />}
       {manage && <CatalogAdder api={api} />}
-      {editing && loaded && <BookForm key={editing._id || 'new'} api={api} book={editing._id ? editing : null} onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['admin-books'] }); }} />}
+      {editing && loaded && (
+        <BookModal key={editing._id || 'new'} title={editing._id ? `Edit: ${editing.title}` : `New ${L.itemLower}`} dirtyRef={dirtyRef} onClose={() => setEditing(null)}>
+          <BookForm api={api} dirtyRef={dirtyRef} book={editing._id ? editing : null} onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['admin-books'] }); }} />
+        </BookModal>
+      )}
       {isLoading ? <Spinner /> : error ? <ErrorBox error={error} retry={refetch} /> : (<>
         <DataTable rows={data.items} columns={[
           { key: 'sku', label: 'SKU' }, { key: 'title', label: 'Title' }, { key: 'sellingPrice', label: 'MRP', render: (b) => money(b.sellingPrice) }, { key: 'price', label: 'Sale price', render: (b) => money(b.price) },
