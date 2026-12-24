@@ -203,6 +203,9 @@ const BN_NEW = {
     "Show them on the website": "ওয়েবসাইটে দেখান", "File checked": "ফাইল যাচাই হয়েছে", "Ready": "প্রস্তুত", "Skipped": "বাদ যাবে", "Problem": "সমস্যা", "New names that will be added": "যে নতুন নামগুলো যোগ হবে", "Names added": "যোগ হওয়া নাম",
     // ---- delete part of the data ----
     "Delete data": "ডাটা ডিলিট", "Delete part of the data": "ডাটার কিছু অংশ ডিলিট করুন", "I have downloaded a backup": "আমি ব্যাকআপ ডাউনলোড করেছি", "Type DELETE to confirm": "নিশ্চিত করতে DELETE লিখুন", "Delete selected": "বাছাই করাগুলো ডিলিট করুন",
+    // ---- MRP and discounts ----
+    "MRP (মুদ্রিত মূল্য)": "মুদ্রিত মূল্য (MRP)", "MRP": "মুদ্রিত মূল্য", "Price after discount": "ছাড়ের পরে দাম", "Stock value (at MRP)": "স্টকের মূল্য (মুদ্রিত মূল্যে)",
+    "Discount on many": "একসাথে ছাড়", "Discount type": "ছাড়ের ধরন", "Occasion name (optional)": "উপলক্ষের নাম (ঐচ্ছিক)", "Last day (optional)": "শেষ দিন (ঐচ্ছিক)", "Remove discount": "ছাড় সরান", "Search to mark": "বাছাই করতে খুঁজুন", "Clear marks": "বাছাই মুছুন",
     // ---- Dashboard cards not yet listed ----
     };
 

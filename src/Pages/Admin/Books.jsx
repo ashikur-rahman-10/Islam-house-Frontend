@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,8 @@ import useFeatures from '../../Hooks/useFeatures';
 import SearchSelect from '../../Components/SearchSelect';
 import ComboEditor from '../../Components/ComboEditor';
 import BulkImport from '../../Components/Books/BulkImport';
+import BulkDiscount from '../../Components/Books/BulkDiscount';
+import { discountedPrice } from '../../utils/price';
 
 const CATALOGS = [['authors', 'Author'], ['translators', 'Translator'], ['editors', 'Editor'], ['publishers', 'Publisher'], ['categories', 'Category']];
 
@@ -40,9 +42,13 @@ function BookForm({ api, book, onDone }) {
   const [uploading, setUploading] = useState(false);
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm({ defaultValues: book ? {
     ...book, authorIds: (book.authorIds || []).map(String), translatorIds: (book.translatorIds || []).map(String), editorIds: (book.editorIds || []).map(String), categoryIds: (book.categoryIds || []).map(String),
-    publisherId: book.publisherId ? String(book.publisherId) : '', coverImage: book.coverImages?.[0] || '', salePrice: book.salePrice ?? '', wholesalePrice: book.wholesalePrice ?? '', ...attrDefaults(book),
-  } : { language: 'bn', binding: 'paperback', reorderLevel: 10, isPublished: true, authorIds: [], translatorIds: [], editorIds: [], categoryIds: [] } });
+    publisherId: book.publisherId ? String(book.publisherId) : '', coverImage: book.coverImages?.[0] || '', salePrice: book.salePrice ?? '', wholesalePrice: book.wholesalePrice ?? '', discountType: book.discountType || 'percent', discountValue: book.discountValue ?? '', ...attrDefaults(book),
+  } : { discountType: 'percent', language: 'bn', binding: 'paperback', reorderLevel: 10, isPublished: true, authorIds: [], translatorIds: [], editorIds: [], categoryIds: [] } });
   const coverUrl = watch('coverImage');
+  const [mrp, discountType, discountValue] = watch(['sellingPrice', 'discountType', 'discountValue']);
+  const discounted = Number(discountValue) > 0;
+  const autoPrice = discountedPrice(Number(mrp), discountType, Number(discountValue));
+  useEffect(() => { if (discounted) setValue('salePrice', autoPrice ?? ''); }, [discounted, autoPrice, setValue]);
   // picture goes to OUR API, which sends it to ImgBB (the ImgBB key never reaches the browser)
   const upload = async (e) => {
     const file = e.target.files?.[0];
@@ -64,6 +70,7 @@ function BookForm({ api, book, onDone }) {
     const body = {
       title: v.title, titleAlt: v.titleAlt || '', keywords: v.keywords || '', sellingPrice: Number(v.sellingPrice), purchaseCost: Number(v.purchaseCost || 0), reorderLevel: Number(v.reorderLevel || 0),
       salePrice: v.salePrice === '' || v.salePrice == null ? null : Number(v.salePrice),
+      discountType: Number(v.discountValue) > 0 ? v.discountType : null, discountValue: Number(v.discountValue) > 0 ? Number(v.discountValue) : null,
       ...(features.enabled('wholesale') && { wholesalePrice: v.wholesalePrice === '' || v.wholesalePrice == null ? null : Number(v.wholesalePrice) }), isbn: v.isbn || '', description: v.description || '', language: v.language, edition: v.edition || '',
       binding: v.binding, pages: v.pages ? Number(v.pages) : null, isPublished: !!v.isPublished, isFeatured: !!v.isFeatured, isPackage: !!v.isPackage,
       components: v.isPackage ? (v.components || []).map((c) => ({ bookId: c.bookId, quantity: Number(c.quantity) || 1 })) : [],
@@ -93,9 +100,15 @@ function BookForm({ api, book, onDone }) {
       <div className="md:col-span-3"><Field label={catalog.preset === 'books' ? 'Title' : `${L.item} name`} error={errors.title?.message}><input className="input input-bordered w-full" {...register('title', { required: 'Required' })} /></Field></div>
       <div className="md:col-span-2"><Field label="Name in the other language (optional) — customers can then find it in either language"><input className="input input-bordered w-full" {...register('titleAlt')} /></Field></div>
       <Field label="Extra search spellings (comma separated)"><input className="input input-bordered w-full" {...register('keywords')} /></Field>
-      <Field label="Selling price" error={errors.sellingPrice?.message}><input type="number" step="0.01" className="input input-bordered w-full" {...register('sellingPrice', { required: 'Required', min: { value: 0.01, message: 'Must be positive' } })} /></Field>
+      <Field label="MRP (মুদ্রিত মূল্য)" error={errors.sellingPrice?.message}><input type="number" step="0.01" className="input input-bordered w-full" {...register('sellingPrice', { required: 'Required', min: { value: 0.01, message: 'Must be positive' } })} /></Field>
+      <Field label="Discount">
+        <div className="join w-full">
+          <select aria-label="Discount type" className="select select-bordered join-item w-24 shrink-0" {...register('discountType')}><option value="percent">%</option><option value="amount">৳</option></select>
+          <input type="number" step="0.01" min="0" aria-label="Discount" className="input input-bordered join-item w-full min-w-0" {...register('discountValue')} />
+        </div>
+      </Field>
       {features.enabled('wholesale') && <Field label="Wholesale price (optional)"><input type="number" step="0.01" className="input input-bordered w-full" {...register('wholesalePrice')} /></Field>}
-      <Field label="Sale price (optional, lower)"><input type="number" step="0.01" className="input input-bordered w-full" {...register('salePrice')} /></Field>
+      <Field label="Sale price (optional, lower)"><input type="number" step="0.01" className={`input input-bordered w-full ${discounted ? 'bg-base-200' : ''}`} readOnly={discounted} {...register('salePrice')} /></Field>
       <Field label="Purchase cost (private)"><input type="number" step="0.01" className="input input-bordered w-full" {...register('purchaseCost')} /></Field>
       {catalog.showCode && <Field label={L.code}><input className="input input-bordered w-full" {...register('isbn')} /></Field>}
       {catalog.showLanguage && <Field label="Language"><input className="input input-bordered w-full" {...register('language')} /></Field>}
@@ -146,6 +159,7 @@ export default function AdminBooks() {
   useDocTitle(L.items);
   const api = useAxiosSecure(); const qc = useQueryClient(); const { can, isSuperAdmin } = usePermissions();
   const [bulk, setBulk] = useState(false);
+  const [offer, setOffer] = useState(false);
   const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [editing, setEditing] = useState(null); const [status, setStatus] = useState('');
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['admin-books', q, page, status], queryFn: () => api.get('/books/manage', { params: { q, page, ...(status && { status }) } }).then((r) => r.data) });
   const manage = can('books.manage');
@@ -155,13 +169,14 @@ export default function AdminBooks() {
     if (await act(() => api.post(`/books/${b._id}/${action}`).then((r) => r.data), 'Updated')) qc.invalidateQueries({ queryKey: ['admin-books'] });
   };
   return (
-    <Page title={`${L.items} & catalog`} actions={<>{archiver && <select className="select select-bordered select-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status filter"><option value="">Active & inactive</option><option value="archived">Archived</option><option value="all">Everything</option></select>}{<input className="input input-bordered input-sm" placeholder={`Search name / SKU / ${L.code}`} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />}{manage && <button className="btn btn-primary btn-sm" onClick={() => setEditing({})}>+ New {L.itemLower}</button>}{isSuperAdmin && <button className="btn btn-outline btn-sm" onClick={() => setBulk(true)}>Excel bulk entry</button>}</>}>
+    <Page title={`${L.items} & catalog`} actions={<>{archiver && <select className="select select-bordered select-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status filter"><option value="">Active & inactive</option><option value="archived">Archived</option><option value="all">Everything</option></select>}{<input className="input input-bordered input-sm" placeholder={`Search name / SKU / ${L.code}`} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />}{manage && <button className="btn btn-primary btn-sm" onClick={() => setEditing({})}>+ New {L.itemLower}</button>}{manage && <button className="btn btn-outline btn-sm" onClick={() => setOffer(true)}>Discount on many</button>}{isSuperAdmin && <button className="btn btn-outline btn-sm" onClick={() => setBulk(true)}>Excel bulk entry</button>}</>}>
       {isSuperAdmin && bulk && <BulkImport onClose={() => setBulk(false)} onImported={() => { qc.invalidateQueries({ queryKey: ['admin-books'] }); qc.invalidateQueries({ queryKey: ['catalog'] }); }} />}
+      {manage && offer && <BulkDiscount onClose={() => setOffer(false)} onChanged={() => qc.invalidateQueries({ queryKey: ['admin-books'] })} />}
       {manage && <CatalogAdder api={api} />}
-      {editing && loaded && <BookForm api={api} book={editing._id ? editing : null} onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['admin-books'] }); }} />}
+      {editing && loaded && <BookForm key={editing._id || 'new'} api={api} book={editing._id ? editing : null} onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['admin-books'] }); }} />}
       {isLoading ? <Spinner /> : error ? <ErrorBox error={error} retry={refetch} /> : (<>
         <DataTable rows={data.items} columns={[
-          { key: 'sku', label: 'SKU' }, { key: 'title', label: 'Title' }, { key: 'price', label: 'Price', render: (b) => money(b.price) },
+          { key: 'sku', label: 'SKU' }, { key: 'title', label: 'Title' }, { key: 'sellingPrice', label: 'MRP', render: (b) => money(b.sellingPrice) }, { key: 'price', label: 'Sale price', render: (b) => money(b.price) },
           ...(can('purchases.manage', 'stock.view', 'profit.view') ? [{ key: 'purchaseCost', label: 'Cost', render: (b) => money(b.purchaseCost) }] : []),
           { key: 'available', label: 'Available' }, { key: 'isPublished', label: 'Web', render: (b) => <Badge status={b.status === 'archived' ? 'archived' : b.status === 'inactive' ? 'inactive' : b.isPublished ? 'active' : 'disabled'} /> },
           ...(manage || archiver ? [{ key: 'edit', label: '', render: (b) => (<div className="flex gap-1 flex-wrap">

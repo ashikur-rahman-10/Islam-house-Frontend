@@ -106,7 +106,7 @@ const BulkImport = ({ onClose, onImported }) => {
                                 <div className="flex items-start gap-2">
                                     <span className="opacity-60 shrink-0">Row {r.row}</span>
                                     <span className="flex-1 min-w-0 break-words font-semibold">{r.title || "(no title)"}</span>
-                                    {r.sellingPrice != null && <span className="shrink-0">{money(r.sellingPrice)}</span>}
+                                    {r.sellingPrice != null && <span className="shrink-0">MRP {money(r.sellingPrice)}</span>}
                                     <span className={`badge badge-sm shrink-0 ${TONE[r.status]}`}>{result.committed && r.status === "new" ? "Saved" : TEXT[r.status]}</span>
                                 </div>
                                 {[r.authors, r.categories].some(Boolean) && <span className="opacity-60 break-words">{[r.authors, r.categories].filter(Boolean).join(" | ")}</span>}

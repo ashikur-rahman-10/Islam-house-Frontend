@@ -151,7 +151,7 @@ export const InvoicePrint = ({ data, token: initialToken, api, autoPrint = false
                 <div className="inv-sum">
                     <div>MRP total: <b>{num(totalMrp)}</b></div>
                     <div>Discount amount: <b>{num(totalDisc)}</b></div>
-                    <div>Selling price: <b>{num(sellingTotal)}</b></div>
+                    <div>Price after discount: <b>{num(sellingTotal)}</b></div>
                     {inv.shippingFee > 0 && <div>Shipping: <b>{num(inv.shippingFee)}</b></div>}
                     <div>Total amount: <b>{num(inv.grandTotal)}</b></div>
                     {inv.returnedAmount > 0 && <div>Returned: <b>-{num(inv.returnedAmount)}</b></div>}
