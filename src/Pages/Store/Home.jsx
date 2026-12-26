@@ -61,7 +61,7 @@ const SectionTitle = ({ children }) => (
 );
 
 const Shelf = ({ title, query, to, fn }) => {
-    const { data, isLoading } = useQuery({ queryKey: ["shelf", title], staleTime: 60000, queryFn: fn || (() => fetchBooks({ ...query, limit: 8 }).then((r) => r.items)) });
+    const { data, isLoading } = useQuery({ queryKey: ["shelf", title], refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 60000, queryFn: fn || (() => fetchBooks({ ...query, limit: 8 }).then((r) => r.items)) });
     if (isLoading) return <SkeletonCards count={4} />;
     if (!data?.length) return null;
     return (
@@ -80,7 +80,7 @@ const Shelf = ({ title, query, to, fn }) => {
 // Items this visitor looked at recently (only if they accepted cookies). Each one comes from the normal cached item request.
 const RecentlyViewed = () => {
     const slugs = useMemo(() => getRecent(), []);
-    const results = useQueries({ queries: slugs.map((s) => ({ queryKey: ["book", s], queryFn: () => fetchBook(s), staleTime: 60000, retry: false })) });
+    const results = useQueries({ queries: slugs.map((s) => ({ queryKey: ["book", s], queryFn: () => fetchBook(s), refetchOnMount: "always", refetchOnWindowFocus: true, retry: false })) });
     const items = results.map((r) => r.data).filter(Boolean);
     if (!items.length) return null;
     return (

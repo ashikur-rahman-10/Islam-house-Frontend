@@ -6,7 +6,7 @@ import useAxiosSecure from "../../Hooks/useAxiosSecure";
 import useSite from "../../Hooks/useSite";
 import { ErrorBox, Field, Spinner, act, confirm } from "../Ui";
 import { money, today } from "../../utils/format";
-import { discountedPrice, ROUND_TO } from "../../utils/price";
+import { discountedPrice } from "../../utils/price";
 
 const SHOWN = 100;
 
@@ -72,7 +72,7 @@ const BulkDiscount = ({ onClose, onChanged }) => {
                     <input type="date" className="input input-bordered w-full" min={today()} {...register("endsOn")} />
                 </Field>
                 <p className="text-sm opacity-70 sm:col-span-2 lg:col-span-4">
-                    Taken off the MRP and rounded to the nearest {ROUND_TO} taka. With a last day, the old price comes back by itself after it.
+                    Taken off the MRP, in whole taka (298 becomes 300, 302 stays 302). With a last day, the old price comes back by itself after it.
                     Nothing goes below its cost price.
                 </p>
                 <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">

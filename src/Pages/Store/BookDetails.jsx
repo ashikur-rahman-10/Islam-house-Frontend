@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { fetchBook } from "../../api/booksApi";
 import { addRecent } from "../../utils/consent";
 import { useCart } from "../../features/cart/CartProvider";
+import usePermissions from "../../Hooks/usePermissions";
 import { Badge, ErrorBox, useDocTitle } from "../../Components/Ui";
 import { SkeletonTable } from "../../Components/Skeleton";
 import { date, money } from "../../utils/format";
@@ -15,11 +16,12 @@ import { presetIcon } from "../../utils/icons";
 const BookDetails = () => {
     const { slug } = useParams();
     const cart = useCart();
+    const { isStaff } = usePermissions();
     const navigate = useNavigate();
     const [qty, setQty] = useState(1);
     const { L, catalog } = useSite();
     const Icon = presetIcon(catalog.preset);
-    const { data: b, isLoading, error, refetch } = useQuery({ queryKey: ["book", slug], queryFn: () => fetchBook(slug), staleTime: 30000 });
+    const { data: b, isLoading, error, refetch } = useQuery({ queryKey: ["book", slug], queryFn: () => fetchBook(slug), refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 30000 });
     useDocTitle(b?.title || L.item);
     useEffect(() => { if (b?.slug) addRecent(b.slug); }, [b?.slug]); // remembered only if the visitor accepted cookies
     if (isLoading) return <SkeletonTable rows={8} />;
@@ -75,8 +77,9 @@ const BookDetails = () => {
                     {!out && (
                         <div className="flex flex-wrap gap-2 items-center">
                             <input type="number" min="1" max={b.maxOrderQty} value={qty} aria-label="Quantity" onChange={(e) => setQty(Math.max(1, Math.min(b.maxOrderQty, Number(e.target.value) || 1)))} className="input input-bordered w-24" />
-                            <button className="btn btn-primary" onClick={() => add(false)}><FaShoppingCart /> Add to cart</button>
-                            <button className="btn btn-accent" onClick={() => add(true)}>Buy now</button>
+                            <button className="btn btn-primary" disabled={isStaff} onClick={() => add(false)}><FaShoppingCart /> Add to cart</button>
+                            <button className="btn btn-accent" disabled={isStaff} onClick={() => add(true)}>Buy now</button>
+                            {isStaff && <p className="w-full text-sm opacity-70">Staff accounts cannot order. Use the POS.</p>}
                         </div>
                     )}
 

@@ -4,6 +4,9 @@ import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import useAuth from '../../Hooks/useAuth';
+import usePermissions from '../../Hooks/usePermissions';
+import StaffNoShop from '../../Components/StaffNoShop';
+import useFreshPrices from '../../features/cart/useFreshPrices';
 import { useCart } from '../../features/cart/CartProvider';
 import { fetchPublicSettings } from '../../api/booksApi';
 import { placeOrder } from '../../api/ordersApi';
@@ -16,6 +19,8 @@ export default function Checkout() {
   const api = useAxiosSecure();
   const { user } = useAuth();
   const cart = useCart();
+  const { isStaff } = usePermissions();
+  useFreshPrices();
   const nav = useNavigate();
   const rid = useRef(requestId()); // same id on retry => the server never creates two orders
   const settings = useQuery({ queryKey: ['public-settings'], queryFn: fetchPublicSettings });
@@ -42,6 +47,7 @@ export default function Checkout() {
     return /dhaka|ঢাকা/i.test(area || '') ? settings.data.shipping.insideDhaka : settings.data.shipping.outsideDhaka;
   }, [area, settings.data]);
 
+  if (isStaff) return <StaffNoShop />;
   if (!cart.items.length) return <div className="p-10 text-center">Your cart is empty.</div>;
   const methods = ['cod', 'bank', 'bkash', 'rocket', 'nagad'].filter((m) => settings.data?.paymentMethods?.[m]);
 

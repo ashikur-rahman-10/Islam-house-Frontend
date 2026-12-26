@@ -5,10 +5,12 @@ import toast from "react-hot-toast";
 import { useCart } from "../features/cart/CartProvider";
 import { money } from "../utils/format";
 import useSite from "../Hooks/useSite";
+import usePermissions from "../Hooks/usePermissions";
 import { presetIcon } from "../utils/icons";
 
 const BookCard = ({ book }) => {
     const cart = useCart();
+    const { isStaff } = usePermissions();
     const { catalog } = useSite();
     const Icon = presetIcon(catalog.preset);
     const out = book.stockStatus === "out_of_stock";
@@ -40,7 +42,8 @@ const BookCard = ({ book }) => {
                 </div>
                 <button
                     className="btn btn-primary btn-sm mt-1"
-                    disabled={out}
+                    disabled={out || isStaff}
+                    title={isStaff ? "Staff accounts cannot order. Use the POS." : undefined}
                     onClick={() => {
                         cart.add(book);
                         toast.success("Added to cart");

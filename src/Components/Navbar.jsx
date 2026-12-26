@@ -100,7 +100,7 @@ const Navbar = () => {
                             ) : (
                                 <Link to="/login" className="btn btn-outline btn-primary btn-sm rounded-full px-4 gap-1.5 shrink-0 font-medium" aria-label="Login"><FaSignInAlt className="text-xs" /> Login</Link>
                             )}
-                            {signedIn && (
+                            {signedIn && !isStaff && (
                             <Link to="/cart" className="btn btn-ghost btn-sm relative" aria-label={`Cart, ${count} items`}>
                                 <FaShoppingCart className="text-lg" />
                                 <span className="badge badge-accent badge-sm absolute -top-1 -right-1">{count}</span>

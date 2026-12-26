@@ -8,6 +8,7 @@ import useSite from "../../Hooks/useSite";
 import { movements, stockList } from "../../api/inventoryApi";
 import { DataTable, ErrorBox, Page, Pager, Spinner, Stat, useDocTitle } from "../../Components/Ui";
 import StockAdjustModal from "../../Components/Inventory/StockAdjustModal";
+import BulkStockModal from "../../Components/Inventory/BulkStockModal";
 import { date, dateTime, money, today } from "../../utils/format";
 
 const STATUS = { out: ["badge-error", "Out of stock"], low: ["badge-warning", "Low"], ok: ["badge-success", "In stock"] };
@@ -45,6 +46,7 @@ const Stock = () => {
     const [filter, setFilter] = useState("");
     const [page, setPage] = useState(1);
     const [action, setAction] = useState(null); // { item, mode }
+    const [bulk, setBulk] = useState(false);
     // history filters
     const [type, setType] = useState("");
     const [from, setFrom] = useState(shift(today(), -29));
@@ -98,6 +100,7 @@ const Stock = () => {
                             <button key={k} type="button" aria-pressed={filter === k} className={`btn btn-sm join-item ${filter === k ? "btn-primary" : ""}`} onClick={() => pick(k)}>{l}</button>
                         ))}
                     </div>
+                    {can("stock.adjust") && <button type="button" className="btn btn-sm btn-primary" onClick={() => setBulk(true)}>Add stock for many</button>}
                     {can("purchases.manage") && <Link to="/admin/purchases" className="btn btn-sm btn-ghost ml-auto">Receive from supplier →</Link>}
                 </div>
             )}
@@ -125,6 +128,7 @@ const Stock = () => {
                 </div>
             )}
 
+            {bulk && <BulkStockModal api={api} onClose={() => setBulk(false)} onDone={() => { setBulk(false); done(); }} />}
             {action && <StockAdjustModal api={api} item={action.item} mode={action.mode} onClose={() => setAction(null)} onDone={done} />}
 
             {cur.isLoading ? <Spinner /> : cur.error ? <ErrorBox error={cur.error} retry={cur.refetch} /> : tab === "batches" ? (

@@ -15,6 +15,7 @@ import { errMsg, money, requestId } from "../../utils/format";
 import useSite from "../../Hooks/useSite";
 import usePermissions from "../../Hooks/usePermissions";
 import useFeatures from "../../Hooks/useFeatures";
+import { roundDiscounted } from "../../utils/price";
 
 const METHODS = ["cash", "bank", "bkash", "rocket", "nagad"];
 const CART_KEY = "ihp_pos_cart_v1";
@@ -89,6 +90,18 @@ const POS = () => {
         }
     }, [cart]);
 
+    // a bill kept from earlier gets today's MRP, so an old price is never shown
+    useEffect(() => {
+        const ids = cart.map((i) => i.bookId).join(",");
+        if (!ids) return;
+        api.get("/books/pos-prices", { params: { ids } })
+            .then((r) => {
+                const now = new Map(r.data.items.map((b) => [b._id, b.sellingPrice]));
+                setCart((cur) => cur.map((i) => (now.has(i.bookId) ? { ...i, price: now.get(i.bookId) } : i)));
+            })
+            .catch(() => {});
+    }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // live search: a few letters are enough
     useEffect(() => {
         if (q.trim().length < 2) {
@@ -133,7 +146,7 @@ const POS = () => {
         setCart((cur) => {
             const f = cur.find((i) => i.bookId === b._id);
             if (f) return cur.map((i) => (i.bookId === b._id ? { ...i, quantity: Math.min(b.available, i.quantity + 1) } : i));
-            return [...cur, { bookId: b._id, title: b.title, sku: b.sku, price: b.price, wholesalePrice: b.wholesalePrice ?? null, override: "", quantity: 1, discountAmount: 0, available: b.available }];
+            return [...cur, { bookId: b._id, title: b.title, sku: b.sku, price: b.sellingPrice, cost: b.costPrice, wholesalePrice: b.wholesalePrice ?? null, override: "", quantity: 1, discountAmount: 0, available: b.available }];
         });
         return true;
     };
@@ -178,10 +191,21 @@ const POS = () => {
     // all money here is worked out in whole paisa, exactly like the server, so the screen and the invoice always agree to the paisa
     const cents = (n) => Math.round((Number(n) || 0) * 100);
     const subtotalC = useMemo(() => cart.reduce((sum, i) => sum + cents(unit(i)) * i.quantity, 0), [cart, priceList]); // eslint-disable-line react-hooks/exhaustive-deps
-    const lineDiscC = (i) => (i.discountMode === "percent" ? Math.round((cents(unit(i)) * i.quantity * (Number(i.discountAmount) || 0)) / 100) : cents(i.discountAmount));
+    // Discounts are worked out from the MRP and the result is rounded like everywhere else (298 -> 300, 302 stays 302).
+    // A percent works on one copy, a taka amount on the whole line. The amounts below are what gets sent to the server.
+    const lineDiscC = (i) => {
+        const value = Number(i.discountAmount) || 0;
+        const price = Number(unit(i)) || 0;
+        if (!value) return 0;
+        const gross = price * i.quantity;
+        const net = i.discountMode === "percent" ? roundDiscounted(price, price * (1 - value / 100)) * i.quantity : roundDiscounted(gross, gross - value);
+        return cents(gross) - cents(net);
+    };
     const lineDiscOf = (i) => lineDiscC(i) / 100;
     const lineDiscTotalC = cart.reduce((sum, i) => sum + lineDiscC(i), 0);
-    const orderDiscC = orderMode === "percent" ? Math.round(((subtotalC - lineDiscTotalC) * (Number(orderDiscount) || 0)) / 100) : cents(orderDiscount);
+    const afterLines = (subtotalC - lineDiscTotalC) / 100;
+    const billValue = Number(orderDiscount) || 0;
+    const orderDiscC = billValue ? cents(afterLines) - cents(roundDiscounted(afterLines, orderMode === "percent" ? afterLines * (1 - billValue / 100) : afterLines - billValue)) : 0;
     const subtotal = subtotalC / 100;
     const total = Math.max(0, subtotalC - lineDiscTotalC - orderDiscC) / 100;
     const paid = pays.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -230,9 +254,9 @@ const POS = () => {
                     bookId: i.bookId,
                     quantity: i.quantity,
                     ...(showPrice && i.override !== "" && i.override != null && { unitPriceOverride: Number(i.override) }),
-                    ...(i.discountMode === "percent" ? { discountPercent: Number(i.discountAmount) || 0 } : { discountAmount: Number(i.discountAmount) || 0 }),
+                    discountAmount: lineDiscOf(i),
                 })),
-                ...(Number(orderDiscount) > 0 && (orderMode === "percent" ? { orderDiscountPercent: Number(orderDiscount) } : { orderDiscount: Number(orderDiscount) })),
+                ...(orderDiscC > 0 && { orderDiscount: orderDiscC / 100 }),
                 ...(who.customer && { customerId: who.customer._id, ...(who.addressIndex !== undefined && { addressIndex: who.addressIndex }) }),
                 payments: pays
                     .filter((p) => Number(p.amount) > 0)
@@ -402,7 +426,7 @@ const POS = () => {
                                                 {b.title} <span className="opacity-70 text-xs">{b.sku}</span>
                                             </span>
                                             <span className="text-sm">
-                                                {`${money(b.price)} · stock ${b.available}`}
+                                                {`MRP ${money(b.sellingPrice)} · stock ${b.available}${b.costPrice > 0 ? ` · cost ${money(b.costPrice)}` : ""}`}
                                             </span>
                                         </li>
                                     ))}
@@ -425,7 +449,7 @@ const POS = () => {
                                             {idx + 1}. {i.title}
                                         </div>
                                         <div className="text-xs text-black/70">
-                                            {`${i.sku} · Price: ${unit(i) == null ? "no wholesale price" : money(unit(i))} · In stock: ${i.available}`}
+                                            {`${i.sku} · ${priceList === "wholesale" ? "Price" : "MRP"}: ${unit(i) == null ? "no wholesale price" : money(unit(i))} · In stock: ${i.available}${i.cost > 0 ? ` · Cost: ${money(i.cost)}` : ""}`}
                                         </div>
                                     </div>
                                     <button type="button" tabIndex={-1} className="btn btn-ghost btn-sm" aria-label={`Remove ${i.title}`} title="Remove (Ctrl+Delete)" onClick={() => removeRow(i.bookId)}>

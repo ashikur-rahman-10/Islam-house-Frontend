@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom';
+import usePermissions from '../../Hooks/usePermissions';
+import StaffNoShop from '../../Components/StaffNoShop';
+import useFreshPrices from '../../features/cart/useFreshPrices';
 import { useCart } from '../../features/cart/CartProvider';
 import { money } from '../../utils/format';
 import { useDocTitle } from '../../Components/Ui';
@@ -8,6 +11,9 @@ export default function Cart() {
   useDocTitle('Cart');
   const cart = useCart();
   const { L } = useSite();
+  const { isStaff } = usePermissions();
+  useFreshPrices();
+  if (isStaff) return <StaffNoShop />;
   if (!cart.items.length) return <div className="text-center py-16">Your cart is empty. <Link to="/books" className="link">Browse {L.itemsLower}</Link></div>;
   return (
     <div className="bg-base-100 p-4 rounded-box space-y-3">

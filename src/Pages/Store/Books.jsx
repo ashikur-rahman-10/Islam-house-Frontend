@@ -25,7 +25,7 @@ const Books = () => {
     const clear = () => setSp(params.q ? { q: params.q } : {});
     const activeFilters = ["category", "author", "publisher", "minPrice", "maxPrice", "inStock", "offers", "featured", "package", "new"].filter((k) => params[k]);
 
-    const books = useQuery({ queryKey: ["books", params], queryFn: () => fetchBooks({ ...params, limit: 12 }), staleTime: 30000, placeholderData: (previous) => previous });
+    const books = useQuery({ queryKey: ["books", params], queryFn: () => fetchBooks({ ...params, limit: 12 }), refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 30000, placeholderData: (previous) => previous });
     const cats = useQuery({ queryKey: ["catalog", "categories"], queryFn: () => fetchCatalog("categories"), staleTime: 300000 });
     const authors = useQuery({ queryKey: ["catalog", "authors"], queryFn: () => fetchCatalog("authors"), staleTime: 300000 });
     const pubs = useQuery({ queryKey: ["catalog", "publishers"], queryFn: () => fetchCatalog("publishers"), staleTime: 300000 });
